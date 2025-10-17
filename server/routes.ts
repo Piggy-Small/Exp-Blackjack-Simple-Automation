@@ -24,9 +24,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Helper to run simulation with mock CrewAI behavior
   const runSimulation = async (simulationId: string, config: any) => {
-    const { rounds, speed } = config;
+    const { rounds, speed, cheatingProbability = 0.3, detectionSensitivity = 'medium' } = config;
     const delayMap = { slow: 3000, normal: 1500, fast: 500 };
     const delay = delayMap[speed as keyof typeof delayMap] || 1500;
+
+    // Detection rates based on sensitivity
+    const detectionRates = { low: 0.5, medium: 0.75, high: 0.95 };
+    const detectionRate = detectionRates[detectionSensitivity as keyof typeof detectionRates] || 0.75;
 
     let playerScore = 0;
     let cheaterScore = 0;
@@ -61,10 +65,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       broadcastEvent({ type: 'event', data: managerEvent });
       await new Promise(resolve => setTimeout(resolve, delay / 2));
 
-      // Simulate cheating detection (30% chance)
-      const cheatDetected = Math.random() < 0.3;
+      // Simulate cheating based on configured probability
+      const cheaterAttempts = Math.random() < cheatingProbability;
+      const cheatDetected = cheaterAttempts && Math.random() < detectionRate;
       
-      if (cheatDetected) {
+      if (cheaterAttempts && !cheatDetected) {
+        // Cheater succeeded without detection
+        const cheaterEvent = await storage.createGameEvent({
+          simulationId,
+          eventType: 'agent_action',
+          message: 'Card Cheater: Successfully gaining an advantage undetected',
+          roundNumber: round,
+          agentType: 'card_cheater',
+          metadata: null
+        });
+        broadcastEvent({ type: 'event', data: cheaterEvent });
+        await new Promise(resolve => setTimeout(resolve, delay / 2));
+        
+        // Cheater gets bonus points
+        cheaterScore += 2;
+      } else if (cheatDetected) {
         // Cheater attempts to cheat
         const cheaterEvent = await storage.createGameEvent({
           simulationId,

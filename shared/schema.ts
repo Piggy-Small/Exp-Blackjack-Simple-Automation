@@ -106,6 +106,8 @@ export const simulationConfigSchema = z.object({
   rounds: z.number().min(1).max(20).default(5),
   speed: z.enum(['slow', 'normal', 'fast']).default('normal'),
   autoAdvance: z.boolean().default(true),
+  cheatingProbability: z.number().min(0).max(1).default(0.3), // 0-100% chance of cheating per round
+  detectionSensitivity: z.enum(['low', 'medium', 'high']).default('medium'), // Detection accuracy
 });
 
 export type InsertSimulationRun = z.infer<typeof insertSimulationRunSchema>;

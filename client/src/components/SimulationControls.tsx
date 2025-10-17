@@ -3,7 +3,8 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Settings2, Zap } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Settings2, Zap, Shield } from "lucide-react";
 
 interface SimulationControlsProps {
   config: SimulationConfigType;
@@ -66,6 +67,45 @@ export function SimulationControls({ config, onConfigChange, gameStatus }: Simul
         <Label className="text-sm font-medium text-muted-foreground">
           Auto-advance rounds
         </Label>
+      </div>
+
+      {/* Cheating Probability */}
+      <div className="flex items-center gap-4">
+        <Label className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+          Cheating: <span className="text-foreground font-semibold">{Math.round(config.cheatingProbability * 100)}%</span>
+        </Label>
+        <Slider
+          value={[config.cheatingProbability * 100]}
+          onValueChange={([value]) => onConfigChange({ ...config, cheatingProbability: value / 100 })}
+          min={0}
+          max={100}
+          step={5}
+          className="w-32"
+          disabled={gameStatus === 'running'}
+          data-testid="slider-cheating-probability"
+        />
+      </div>
+
+      {/* Detection Sensitivity */}
+      <div className="flex items-center gap-2">
+        <Shield className="w-4 h-4 text-muted-foreground" />
+        <Label className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+          Detection:
+        </Label>
+        <Select
+          value={config.detectionSensitivity}
+          onValueChange={(value: 'low' | 'medium' | 'high') => onConfigChange({ ...config, detectionSensitivity: value })}
+          disabled={gameStatus === 'running'}
+        >
+          <SelectTrigger className="w-24" data-testid="select-detection-sensitivity">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">Low</SelectItem>
+            <SelectItem value="medium">Medium</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
