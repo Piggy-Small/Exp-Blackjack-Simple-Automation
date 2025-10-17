@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import Dashboard from "@/pages/Dashboard";
 import History from "@/pages/History";
+import Analytics from "@/pages/Analytics";
 import Replay from "@/pages/Replay";
 import NotFound from "@/pages/not-found";
-import { Play, History as HistoryIcon } from "lucide-react";
+import { Play, History as HistoryIcon, BarChart3 } from "lucide-react";
 
 function Router() {
   const [location] = useLocation();
@@ -44,6 +45,16 @@ function Router() {
                     History
                   </Button>
                 </Link>
+                <Link href="/analytics">
+                  <Button 
+                    variant={location === '/analytics' ? 'default' : 'ghost'} 
+                    size="sm"
+                    data-testid="nav-analytics"
+                  >
+                    <BarChart3 className="h-4 w-4 mr-2" />
+                    Analytics
+                  </Button>
+                </Link>
               </nav>
             </div>
             <ThemeToggle />
@@ -55,6 +66,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Dashboard} />
           <Route path="/history" component={History} />
+          <Route path="/analytics" component={Analytics} />
           <Route path="/replay/:id" component={Replay} />
           <Route component={NotFound} />
         </Switch>
