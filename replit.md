@@ -97,6 +97,10 @@ The simulation uses 5 specialized agents:
   - **Integration**: Frontend connected to backend with mutations and live updates
   - **Features**: Start/pause/reset controls, score tracking, activity log, agent monitoring
   - **Testing**: End-to-end Playwright test passed - verified simulation execution, real-time updates, score tracking, cheating detection, and reset functionality
+  - **AI Integration**: Dual-LLM setup configured
+    - **Gemini 2.0 Flash** → Honest team (Manager, Player, Moderator, Referee) for strategic coordination
+    - **Groq Llama 3.3 70B** → Cheater for ultra-fast creative tactics
+    - Currently using mock simulation; real AI agents ready to integrate
 
 ## Completed Features
 - ✅ Multi-agent CrewAI simulation with 5 specialized agents

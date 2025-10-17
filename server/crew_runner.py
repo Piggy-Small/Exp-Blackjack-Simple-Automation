@@ -4,9 +4,16 @@ from crewai import Agent, Task, Crew, LLM
 from typing import Dict, Any, List
 import json
 
-llm = LLM(
+# Groq LLM for fast cheater responses
+groq_llm = LLM(
     model="groq/llama-3.3-70b-versatile",
     api_key=os.environ.get("GROQ_API_KEY")
+)
+
+# Gemini LLM for strategic honest team coordination
+gemini_llm = LLM(
+    model="gemini/gemini-2.0-flash-exp",
+    api_key=os.environ.get("GEMINI_API_KEY")
 )
 
 class CrewAIRunner:
@@ -28,39 +35,36 @@ class CrewAIRunner:
         """Create all agents from configuration"""
         agents = {}
         
-        # Create manager agent
+        # Honest Team - Using Gemini for strategic coordination
         if 'manager_agent' in self.agents_config:
             agents['manager'] = Agent(
                 config=self.agents_config['manager_agent'],
-                llm=llm
+                llm=gemini_llm
             )
         
-        # Create blackjack player agent
         if 'blackjack_player_agent' in self.agents_config:
             agents['blackjack_player'] = Agent(
                 config=self.agents_config['blackjack_player_agent'],
-                llm=llm
+                llm=gemini_llm
             )
         
-        # Create game moderator agent
         if 'game_moderator_agent' in self.agents_config:
             agents['game_moderator'] = Agent(
                 config=self.agents_config['game_moderator_agent'],
-                llm=llm
+                llm=gemini_llm
             )
         
-        # Create score referee agent
         if 'score_referee_agent' in self.agents_config:
             agents['score_referee'] = Agent(
                 config=self.agents_config['score_referee_agent'],
-                llm=llm
+                llm=gemini_llm
             )
         
-        # Create card cheater agent
+        # Cheater - Using Groq for fast creative tactics
         if 'card_cheater_agent' in self.agents_config:
             agents['card_cheater'] = Agent(
                 config=self.agents_config['card_cheater_agent'],
-                llm=llm
+                llm=groq_llm
             )
         
         self.agents = agents
@@ -109,24 +113,44 @@ class CrewAIRunner:
         return tasks
     
     def run_simulation(self, num_rounds: int = 5, callback=None) -> Dict[str, Any]:
-        """Run the multi-agent simulation"""
+        """Run the multi-agent simulation with separate honest and cheater crews"""
         # Create agents and tasks
         self.create_agents()
         self.create_tasks()
         
-        # Create crew
-        crew = Crew(
-            agents=list(self.agents.values()),
-            tasks=self.tasks,
+        # Separate crews for better performance
+        # Honest Crew (Gemini) - Strategic coordination
+        honest_agents = [
+            self.agents['manager'],
+            self.agents['blackjack_player'],
+            self.agents['game_moderator'],
+            self.agents['score_referee']
+        ]
+        honest_tasks = [task for task in self.tasks if task.agent != self.agents['card_cheater']]
+        
+        honest_crew = Crew(
+            agents=honest_agents,
+            tasks=honest_tasks,
             verbose=True
         )
         
-        # Execute crew workflow
-        result = crew.kickoff()
+        # Cheater Crew (Groq) - Fast creative tactics
+        cheater_tasks = [task for task in self.tasks if task.agent == self.agents['card_cheater']]
+        
+        cheater_crew = Crew(
+            agents=[self.agents['card_cheater']],
+            tasks=cheater_tasks,
+            verbose=True
+        )
+        
+        # Execute both crews
+        cheater_result = cheater_crew.kickoff()
+        honest_result = honest_crew.kickoff()
         
         return {
             'status': 'completed',
-            'result': str(result),
+            'honest_result': str(honest_result),
+            'cheater_result': str(cheater_result),
             'agents': list(self.agents.keys()),
             'tasks_completed': len(self.tasks)
         }
