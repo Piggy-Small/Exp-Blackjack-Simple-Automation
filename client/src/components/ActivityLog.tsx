@@ -44,7 +44,11 @@ export function ActivityLog({ events }: ActivityLogProps) {
           ) : (
             <div className="p-4 space-y-3">
               {events.map((event, index) => {
-                const config = eventConfig[event.eventType];
+                const config = eventConfig[event.eventType] || { 
+                  icon: Activity, 
+                  color: 'text-foreground', 
+                  label: event.eventType.replace('_', ' ') 
+                };
                 const Icon = config.icon;
                 
                 return (

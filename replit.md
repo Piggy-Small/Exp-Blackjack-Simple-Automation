@@ -4,9 +4,9 @@
 A sophisticated web application that runs and visualizes a CrewAI multi-agent Blackjack simulation. The system features strategic gameplay between an honest player and a card cheater, with a manager orchestrating the team, a moderator detecting cheating, and a referee tracking scores.
 
 ## Project Status
-- **Current Phase**: Phase 3 - Integration Complete
+- **Current Phase**: Phase 4 - Real AI Integration Complete ✅
 - **Last Updated**: October 17, 2025
-- **Tech Stack**: React + TypeScript frontend, Python Flask + CrewAI backend, WebSocket real-time updates
+- **Tech Stack**: React + TypeScript frontend, Express.js + Python CrewAI backend, WebSocket real-time updates
 
 ## Architecture
 
@@ -89,29 +89,27 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
-- **Oct 17, 2025**: Full MVP implementation complete ✅
-  - **Frontend**: All React components with casino gaming theme
-  - **Design system**: Configured with proper color tokens and responsive layout
-  - **Backend**: Express.js simulation engine with async game execution
-  - **WebSocket**: Real-time event streaming and live score updates
-  - **Integration**: Frontend connected to backend with mutations and live updates
-  - **Features**: Start/pause/reset controls, score tracking, activity log, agent monitoring
-  - **Testing**: End-to-end Playwright test passed - verified simulation execution, real-time updates, score tracking, cheating detection, and reset functionality
-  - **AI Integration**: Dual-LLM setup configured
-    - **Gemini 2.0 Flash** → Honest team (Manager, Player, Moderator, Referee) for strategic coordination
-    - **Groq Llama 3.3 70B** → Cheater for ultra-fast creative tactics
-    - Currently using mock simulation; real AI agents ready to integrate
+- **Oct 17, 2025**: Real AI Integration Complete ✅
+  - **CrewAI Integration**: Python subprocess spawns real multi-agent simulation
+  - **Dual-LLM Setup**: Gemini 2.0 Flash (honest team) + Groq Llama 3.3 70B (cheater)
+  - **Event Streaming**: Python outputs structured JSON events → Express parses → WebSocket broadcasts
+  - **Process Management**: SIGTERM-based lifecycle with graceful pause/reset handling
+  - **Bug Fixes**: ES module __dirname resolution, ActivityLog crash handling, process exit code handling
+  - **Testing**: End-to-end test passed - 47 events captured, real-time streaming verified, scores updating correctly
+  - **Architecture**: Separate crews (honest_crew vs cheater_crew) for optimal performance and minimal delegation delays
 
 ## Completed Features
-- ✅ Multi-agent CrewAI simulation with 5 specialized agents
-- ✅ Real-time WebSocket communication
+- ✅ Real CrewAI multi-agent simulation (Gemini + Groq LLMs)
+- ✅ Python-Express integration with subprocess management
+- ✅ Real-time WebSocket event streaming
 - ✅ Beautiful casino-themed UI with dark mode
 - ✅ Score tracking with cheating detection
 - ✅ Live activity log with event timeline
 - ✅ Responsive design (desktop, tablet, mobile)
-- ✅ Simulation controls (rounds, speed, auto-advance)
-- ✅ Agent status monitoring
-- ✅ Toast notifications for user feedback
+- ✅ Simulation controls (rounds, speed, detection sensitivity)
+- ✅ Agent status monitoring with live indicators
+- ✅ Process lifecycle management (pause/reset/SIGTERM handling)
+- ✅ Robust error handling and fallback UI
 
 ## File Structure
 ```
