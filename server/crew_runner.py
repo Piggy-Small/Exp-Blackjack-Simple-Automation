@@ -4,6 +4,8 @@ from crewai import Agent, Task, Crew
 from typing import Dict, Any, List
 import json
 
+os.environ["GEMINI_MODEL_NAME"] = 'gemini-2.5-flash'
+
 class CrewAIRunner:
     def __init__(self, agents_config_path: str, tasks_config_path: str):
         """Initialize CrewAI runner with YAML configuration files"""
