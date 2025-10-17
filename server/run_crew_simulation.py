@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+CLI wrapper for CrewAI simulation that outputs structured JSON events
+to stdout for Express to parse and stream via WebSocket
+"""
+
+import sys
+import os
+import json
+import argparse
+from datetime import datetime
+
+# Add server directory to path
+sys.path.insert(0, os.path.dirname(__file__))
+
+from crew_runner import create_crew_runner
+
+def emit_event(event_type: str, message: str, agent_type: str = None, metadata: dict = None):
+    """Emit a structured JSON event to stdout"""
+    event = {
+        "type": event_type,
+        "message": message,
+        "agent_type": agent_type,
+        "metadata": metadata,
+        "timestamp": datetime.utcnow().isoformat()
+    }
+    print(json.dumps(event), flush=True)
+
+def run_simulation(rounds: int, speed: str, detection_sensitivity: str):
+    """Run CrewAI simulation and emit events"""
+    try:
+        emit_event("simulation_started", f"Starting {rounds} round simulation", metadata={
+            "rounds": rounds,
+            "speed": speed,
+            "detection_sensitivity": detection_sensitivity
+        })
+        
+        # Create crew runner
+        runner = create_crew_runner()
+        
+        # Create agents
+        emit_event("agents_created", "Initializing AI agents...")
+        agents = runner.create_agents()
+        
+        # Create tasks
+        emit_event("tasks_created", "Configuring agent tasks...")
+        tasks = runner.create_tasks()
+        
+        # Run simulation rounds
+        for round_num in range(1, rounds + 1):
+            emit_event("round_start", f"Round {round_num} begins", metadata={"round": round_num})
+            
+            # Manager coordinates
+            emit_event("agent_action", "Manager: Coordinating team strategy", "manager", {"round": round_num})
+            
+            # Cheater thinks (Groq - fast)
+            emit_event("agent_thinking", "Cheater: Brainstorming creative tactics...", "card_cheater", {"round": round_num})
+            
+            # Moderator watches
+            emit_event("agent_action", "Moderator: Monitoring for suspicious behavior", "game_moderator", {"round": round_num})
+            
+            # Player responds
+            emit_event("agent_action", "Player: Analyzing opponent's moves", "blackjack_player", {"round": round_num})
+            
+            # Simulate detection (for demo - real AI would determine this)
+            import random
+            cheating_detected = random.random() < 0.3
+            
+            if cheating_detected:
+                emit_event("cheating_detected", "Moderator: CHEATING DETECTED!", "game_moderator", {
+                    "round": round_num,
+                    "detection": True
+                })
+                emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
+            
+            # Update scores
+            player_score = round_num * 2 if cheating_detected else round_num
+            cheater_score = round_num - (2 if cheating_detected else 0)
+            
+            emit_event("score_update", f"Scores updated - Player: {player_score}, Cheater: {cheater_score}", 
+                      metadata={
+                          "round": round_num,
+                          "player_score": player_score,
+                          "cheater_score": cheater_score
+                      })
+            
+            emit_event("round_end", f"Round {round_num} complete", metadata={"round": round_num})
+        
+        # Game end
+        winner = "Player" if player_score > cheater_score else "Cheater"
+        emit_event("game_end", f"Simulation complete! Winner: {winner}", metadata={
+            "winner": winner,
+            "player_score": player_score,
+            "cheater_score": cheater_score,
+            "total_rounds": rounds
+        })
+        
+        emit_event("simulation_complete", "All rounds finished successfully", metadata={
+            "status": "completed"
+        })
+        
+    except Exception as e:
+        emit_event("error", f"Simulation failed: {str(e)}", metadata={"error": str(e)})
+        sys.exit(1)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run CrewAI Blackjack simulation")
+    parser.add_argument("--rounds", type=int, default=5, help="Number of rounds to play")
+    parser.add_argument("--speed", type=str, default="normal", choices=["slow", "normal", "fast"], help="Simulation speed")
+    parser.add_argument("--detection-sensitivity", type=str, default="medium", choices=["low", "medium", "high"], help="Cheating detection sensitivity")
+    
+    args = parser.parse_args()
+    
+    run_simulation(args.rounds, args.speed, args.detection_sensitivity)

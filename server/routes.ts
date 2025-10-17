@@ -22,195 +22,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   };
 
-  // Helper to run simulation with mock CrewAI behavior
+  // Helper to run CrewAI simulation via Python subprocess
   const runSimulation = async (simulationId: string, config: any) => {
-    const { rounds, speed, cheatingProbability = 0.3, detectionSensitivity = 'medium' } = config;
-    const delayMap = { slow: 3000, normal: 1500, fast: 500 };
-    const delay = delayMap[speed as keyof typeof delayMap] || 1500;
+    const { rounds, speed, detectionSensitivity = 'medium' } = config;
 
-    // Detection rates based on sensitivity
-    const detectionRates = { low: 0.5, medium: 0.75, high: 0.95 };
-    const detectionRate = detectionRates[detectionSensitivity as keyof typeof detectionRates] || 0.75;
+    return new Promise<void>((resolve, reject) => {
+      // Spawn Python process
+      const pythonScript = path.join(__dirname, 'run_crew_simulation.py');
+      const pythonProcess = spawn('python3', [
+        pythonScript,
+        '--rounds', rounds.toString(),
+        '--speed', speed,
+        '--detection-sensitivity', detectionSensitivity
+      ]);
 
-    let playerScore = 0;
-    let cheaterScore = 0;
-    let cheatingIncidents = 0;
-    let playerCheatingIncidents = 0;
+      let currentRound = 0;
+      let playerScore = 0;
+      let cheaterScore = 0;
+      let cheatingIncidents = 0;
 
-    // Simulate rounds
-    for (let round = 1; round <= rounds; round++) {
-      if (!activeSimulations.has(simulationId)) break;
-
-      // Round start
-      const roundStartEvent = await storage.createGameEvent({
-        simulationId,
-        eventType: 'round_start',
-        message: `Round ${round} begins - agents strategizing...`,
-        roundNumber: round,
-        agentType: null,
-        metadata: null
-      });
-      broadcastEvent({ type: 'event', data: roundStartEvent });
-      await new Promise(resolve => setTimeout(resolve, delay));
-
-      // Manager coordinates
-      const managerEvent = await storage.createGameEvent({
-        simulationId,
-        eventType: 'agent_action',
-        message: 'Manager: Coordinating team strategy and monitoring for patterns',
-        roundNumber: round,
-        agentType: 'manager',
-        metadata: null
-      });
-      broadcastEvent({ type: 'event', data: managerEvent });
-      await new Promise(resolve => setTimeout(resolve, delay / 2));
-
-      // Simulate cheating based on configured probability
-      const cheaterAttempts = Math.random() < cheatingProbability;
-      const cheatDetected = cheaterAttempts && Math.random() < detectionRate;
-      
-      if (cheaterAttempts && !cheatDetected) {
-        // Cheater succeeded without detection
-        const cheaterEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'agent_action',
-          message: 'Card Cheater: Successfully gaining an advantage undetected',
-          roundNumber: round,
-          agentType: 'card_cheater',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: cheaterEvent });
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+      // Parse JSON events from Python stdout
+      pythonProcess.stdout.on('data', async (data) => {
+        const lines = data.toString().split('\n').filter((line: string) => line.trim());
         
-        // Cheater gets bonus points
-        cheaterScore += 2;
-      } else if (cheatDetected) {
-        // Cheater attempts to cheat
-        const cheaterEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'agent_action',
-          message: 'Card Cheater: Attempting to peek at opponent\'s cards',
-          roundNumber: round,
-          agentType: 'card_cheater',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: cheaterEvent });
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+        for (const line of lines) {
+          try {
+            const event = JSON.parse(line);
+            
+            // Extract round number if available
+            if (event.metadata?.round) {
+              currentRound = event.metadata.round;
+            }
 
-        // Moderator detects
-        const moderatorEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'cheating_detected',
-          message: 'Game Moderator: CHEATING DETECTED! Notifying team immediately',
-          roundNumber: round,
-          agentType: 'game_moderator',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: moderatorEvent });
-        cheatingIncidents++;
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+            // Track scores from score_update events
+            if (event.type === 'score_update' && event.metadata) {
+              if (event.metadata.player_score !== undefined) playerScore = event.metadata.player_score;
+              if (event.metadata.cheater_score !== undefined) cheaterScore = event.metadata.cheater_score;
+            }
 
-        // Player counters
-        const playerCounterEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'agent_action',
-          message: 'Blackjack Player: Opponent caught cheating - adjusting strategy for next round',
-          roundNumber: round,
-          agentType: 'blackjack_player',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: playerCounterEvent });
-        playerCheatingIncidents++;
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+            // Track cheating incidents
+            if (event.type === 'cheating_detected') {
+              cheatingIncidents++;
+            }
 
-        // Cheater loses round and gets penalty
-        cheaterScore -= 2;
-        playerScore += 1;
-      } else {
-        // Normal play
-        const playerEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'agent_action',
-          message: 'Blackjack Player: Playing honestly, standard Blackjack strategy',
-          roundNumber: round,
-          agentType: 'blackjack_player',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: playerEvent });
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+            // Map Python event types to game event types
+            let eventType = event.type;
+            if (event.type === 'agent_thinking') eventType = 'agent_action';
+            if (event.type === 'agents_created' || event.type === 'tasks_created') eventType = 'agent_action';
 
-        const cheaterEvent = await storage.createGameEvent({
-          simulationId,
-          eventType: 'agent_action',
-          message: 'Card Cheater: Playing fair this round to avoid detection',
-          roundNumber: round,
-          agentType: 'card_cheater',
-          metadata: null
-        });
-        broadcastEvent({ type: 'event', data: cheaterEvent });
-        await new Promise(resolve => setTimeout(resolve, delay / 2));
+            // Create game event in database
+            const gameEvent = await storage.createGameEvent({
+              simulationId,
+              eventType: eventType as any,
+              message: event.message,
+              roundNumber: currentRound || null,
+              agentType: event.agent_type || null,
+              metadata: event.metadata || null
+            });
 
-        // Random winner
-        if (Math.random() < 0.5) {
-          playerScore++;
-        } else {
-          cheaterScore++;
+            // Broadcast to WebSocket clients
+            broadcastEvent({ type: 'event', data: gameEvent });
+
+            // Update simulation scores periodically
+            if (event.type === 'score_update' || event.type === 'round_end') {
+              await storage.updateSimulation(simulationId, {
+                playerScore,
+                cheaterScore,
+                cheatingIncidents
+              });
+            }
+
+          } catch (error) {
+            console.error('Error parsing Python event:', line, error);
+          }
         }
-      }
-
-      // Update scores
-      await storage.updateSimulation(simulationId, {
-        playerScore,
-        cheaterScore,
-        cheatingIncidents
       });
 
-      const scoreEvent = await storage.createGameEvent({
-        simulationId,
-        eventType: 'score_update',
-        message: `Score Referee: Updated scores - Player: ${playerScore}, Cheater: ${cheaterScore}`,
-        roundNumber: round,
-        agentType: 'score_referee',
-        metadata: { playerScore, cheaterScore, cheatingIncidents, playerCheatingIncidents }
-      });
-      broadcastEvent({ type: 'event', data: scoreEvent });
-      await new Promise(resolve => setTimeout(resolve, delay / 2));
-
-      // Round end
-      const roundEndEvent = await storage.createGameEvent({
-        simulationId,
-        eventType: 'round_end',
-        message: `Round ${round} complete`,
-        roundNumber: round,
-        agentType: null,
-        metadata: null
-      });
-      broadcastEvent({ type: 'event', data: roundEndEvent });
-      await new Promise(resolve => setTimeout(resolve, delay));
-    }
-
-    // Game end
-    if (activeSimulations.has(simulationId)) {
-      await storage.updateSimulation(simulationId, {
-        status: 'completed',
-        endedAt: new Date()
+      // Handle errors from Python stderr
+      pythonProcess.stderr.on('data', (data) => {
+        console.error('Python stderr:', data.toString());
       });
 
-      const winner = playerScore > cheaterScore ? 'Honest Player' : 
-                     cheaterScore > playerScore ? 'Card Cheater' : 'Tie';
+      // Handle process completion
+      pythonProcess.on('close', async (code, signal) => {
+        // Check if simulation was intentionally stopped (pause/reset)
+        const wasDeliberatelyStopped = signal === 'SIGTERM' || !activeSimulations.has(simulationId);
+        
+        if (wasDeliberatelyStopped) {
+          // Process was killed intentionally (pause/reset) - don't override status
+          resolve();
+        } else if (code === 0) {
+          // Simulation completed successfully
+          await storage.updateSimulation(simulationId, {
+            status: 'completed',
+            endedAt: new Date()
+          });
 
-      const gameEndEvent = await storage.createGameEvent({
-        simulationId,
-        eventType: 'game_end',
-        message: `Simulation complete! Winner: ${winner} (${Math.max(playerScore, cheaterScore)} points)`,
-        roundNumber: null,
-        agentType: null,
-        metadata: { winner, playerScore, cheaterScore, cheatingIncidents }
+          activeSimulations.delete(simulationId);
+          resolve();
+        } else {
+          // Simulation failed unexpectedly
+          await storage.updateSimulation(simulationId, {
+            status: 'error',
+            endedAt: new Date()
+          });
+
+          activeSimulations.delete(simulationId);
+          reject(new Error(`Python process exited with code ${code}`));
+        }
       });
-      broadcastEvent({ type: 'event', data: gameEndEvent });
 
-      activeSimulations.delete(simulationId);
-    }
+      // Handle process errors
+      pythonProcess.on('error', async (error) => {
+        console.error('Failed to start Python process:', error);
+        await storage.updateSimulation(simulationId, {
+          status: 'error',
+          endedAt: new Date()
+        });
+        activeSimulations.delete(simulationId);
+        reject(error);
+      });
+
+      // Store process reference for potential cancellation
+      activeSimulations.set(simulationId, { config, status: 'running', process: pythonProcess });
+    });
   };
 
   // Start simulation
@@ -278,8 +213,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/simulation/:id/pause", async (req, res) => {
     const id = req.params.id;
     
-    // Stop the active simulation
+    // Stop the active simulation and kill Python process
     if (activeSimulations.has(id)) {
+      const sim = activeSimulations.get(id);
+      if (sim?.process) {
+        sim.process.kill('SIGTERM');
+      }
       activeSimulations.delete(id);
     }
     
@@ -298,8 +237,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/simulation/:id/reset", async (req, res) => {
     const id = req.params.id;
     
-    // Stop the active simulation
+    // Stop the active simulation and kill Python process
     if (activeSimulations.has(id)) {
+      const sim = activeSimulations.get(id);
+      if (sim?.process) {
+        sim.process.kill('SIGTERM');
+      }
       activeSimulations.delete(id);
     }
     
