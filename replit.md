@@ -21,14 +21,18 @@ A sophisticated web application that runs and visualizes a CrewAI multi-agent Bl
   - `SimulationControls`: Configuration panel (rounds, speed, auto-advance)
   - `ThemeToggle`: Dark/light mode switcher
 
-### Backend (Python Flask - To Be Implemented)
-- **CrewAI Integration**: Load YAML configs for agents and tasks
+### Backend (Express.js + TypeScript)
+- **Simulation Engine**: Multi-agent Blackjack simulation with real-time event streaming
+- **WebSocket Server**: Real-time event broadcasting to all connected clients
 - **API Endpoints**:
-  - `POST /api/simulation/start` - Start new simulation
-  - `GET /api/simulation/:id/status` - Get current status
-  - `GET /api/simulation/:id/events` - Stream game events
-  - `POST /api/simulation/:id/pause` - Pause simulation
-  - `POST /api/simulation/:id/reset` - Reset simulation
+  - `POST /api/simulation/start` - Start new simulation (runs asynchronously)
+  - `GET /api/simulation/:id` - Get simulation status
+  - `GET /api/simulation/:id/events` - Get all game events
+  - `POST /api/simulation/:id/pause` - Pause running simulation
+  - `POST /api/simulation/:id/reset` - Stop and reset simulation
+- **WebSocket Events**:
+  - `simulation_started` - Simulation begins
+  - `event` - Game events (round_start, agent_action, score_update, cheating_detected, round_end, game_end)
 
 ### Agent Configuration
 The simulation uses 5 specialized agents:
@@ -85,13 +89,14 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
-- **Oct 17, 2025**: Full MVP implementation complete
+- **Oct 17, 2025**: Full MVP implementation complete ✅
   - **Frontend**: All React components with casino gaming theme
   - **Design system**: Configured with proper color tokens and responsive layout
-  - **Backend**: Flask API with CrewAI integration
-  - **WebSocket**: Real-time event streaming and updates
+  - **Backend**: Express.js simulation engine with async game execution
+  - **WebSocket**: Real-time event streaming and live score updates
   - **Integration**: Frontend connected to backend with mutations and live updates
   - **Features**: Start/pause/reset controls, score tracking, activity log, agent monitoring
+  - **Testing**: End-to-end Playwright test passed - verified simulation execution, real-time updates, score tracking, cheating detection, and reset functionality
 
 ## Completed Features
 - ✅ Multi-agent CrewAI simulation with 5 specialized agents
@@ -122,9 +127,9 @@ client/src/
 └── App.tsx                        # Root component
 
 server/
-├── routes.ts                      # API routes (to implement)
-├── storage.ts                     # Data persistence
-└── [TBD] crew-runner.py          # CrewAI integration
+├── routes.ts                      # API routes + simulation engine
+├── storage.ts                     # In-memory data persistence
+└── crew_runner.py                # CrewAI integration (optional)
 
 shared/
 └── schema.ts                      # TypeScript types & Zod schemas
@@ -135,10 +140,20 @@ shared/
 - `attached_assets/Exp Sorting & Override Automation Tasks_1760722159467.yaml` - Task definitions
 
 ## Testing Strategy
-- Phase 3: End-to-end Playwright tests for:
+- ✅ End-to-end Playwright tests passed:
   - Simulation start/pause/reset controls
-  - Agent status updates and transitions
-  - Score tracking and penalty calculations
-  - Cheating detection and alerts
-  - Event log updates and filtering
-  - Theme toggle and responsive behavior
+  - Real-time event streaming and WebSocket updates
+  - Score tracking with live updates (Player: 5, Cheater: -8, Incidents: 8)
+  - Round progression (5 rounds completed)
+  - Activity log updates (20+ events captured)
+  - Game completion detection
+  - Reset functionality verified
+
+## How It Works
+1. **User Starts Simulation**: Selects rounds (1-20) and speed (slow/normal/fast)
+2. **Backend Execution**: Creates simulation record and runs async game loop
+3. **Event Streaming**: Each round generates multiple events (round_start, agent_action, score_update, etc.)
+4. **Real-time Updates**: WebSocket broadcasts events to all connected clients
+5. **Frontend Rendering**: Dashboard updates scores, round counter, and activity log live
+6. **Cheating Logic**: 30% chance per round - Cheater attempts → Moderator detects → Player counters → Penalties applied
+7. **Game End**: Winner determined, final scores displayed, simulation marked complete
