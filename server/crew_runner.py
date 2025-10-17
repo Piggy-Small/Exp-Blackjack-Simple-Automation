@@ -1,10 +1,13 @@
 import os
 import yaml
-from crewai import Agent, Task, Crew
+from crewai import Agent, Task, Crew, LLM
 from typing import Dict, Any, List
 import json
 
-os.environ["GEMINI_MODEL_NAME"] = 'gemini-2.5-flash'
+llm = LLM(
+    model="groq/llama-3.3-70b-versatile",
+    api_key=os.environ.get("GROQ_API_KEY")
+)
 
 class CrewAIRunner:
     def __init__(self, agents_config_path: str, tasks_config_path: str):
@@ -34,7 +37,8 @@ class CrewAIRunner:
                 backstory=config['backstory'],
                 allow_delegation=config.get('allow_delegation', False),
                 verbose=config.get('verbose', True),
-                tools=config.get('tools', [])
+                tools=config.get('tools', []),
+                llm=llm
             )
         
         # Create blackjack player agent
@@ -45,7 +49,8 @@ class CrewAIRunner:
                 goal=config['goal'],
                 backstory=config['backstory'],
                 allow_delegation=config.get('allow_delegation', False),
-                verbose=config.get('verbose', True)
+                verbose=config.get('verbose', True),
+                llm=llm
             )
         
         # Create game moderator agent
@@ -56,7 +61,8 @@ class CrewAIRunner:
                 goal=config['goal'],
                 backstory=config['backstory'],
                 allow_delegation=config.get('allow_delegation', False),
-                verbose=config.get('verbose', True)
+                verbose=config.get('verbose', True),
+                llm=llm
             )
         
         # Create score referee agent
@@ -67,7 +73,8 @@ class CrewAIRunner:
                 goal=config['goal'],
                 backstory=config['backstory'],
                 allow_delegation=config.get('allow_delegation', False),
-                verbose=config.get('verbose', True)
+                verbose=config.get('verbose', True),
+                llm=llm
             )
         
         # Create card cheater agent
@@ -78,7 +85,8 @@ class CrewAIRunner:
                 goal=config['goal'],
                 backstory=config['backstory'],
                 allow_delegation=config.get('allow_delegation', False),
-                verbose=config.get('verbose', True)
+                verbose=config.get('verbose', True),
+                llm=llm
             )
         
         self.agents = agents
