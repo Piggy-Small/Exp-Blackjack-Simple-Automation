@@ -1,18 +1,51 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { SimulationRun } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Play, Trophy, AlertTriangle, Clock } from "lucide-react";
+import { Play, Trophy, AlertTriangle, Clock, Download } from "lucide-react";
 import { format } from "date-fns";
 import { Link } from "wouter";
 
 export default function History() {
-  const { data: simulations, isLoading } = useQuery<SimulationRun[]>({
+  const { data: simulations = [], isLoading } = useQuery<SimulationRun[]>({
     queryKey: ['/api/simulations'],
   });
+
+  const exportToJSON = () => {
+    const dataStr = JSON.stringify(simulations, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    const exportFileDefaultName = `simulations-${format(new Date(), 'yyyy-MM-dd')}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+  };
+
+  const exportToCSV = () => {
+    const headers = ['ID', 'Date', 'Time', 'Status', 'Rounds', 'Player Score', 'Cheater Score', 'Incidents'];
+    const rows = simulations.map(sim => [
+      sim.id,
+      format(new Date(sim.startedAt), 'yyyy-MM-dd'),
+      format(new Date(sim.startedAt), 'HH:mm:ss'),
+      sim.status,
+      sim.totalRounds || 0,
+      sim.playerScore || 0,
+      sim.cheaterScore || 0,
+      sim.cheatingIncidents || 0
+    ]);
+    
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+    const dataUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+    const exportFileDefaultName = `simulations-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+  };
 
   if (isLoading) {
     return (
@@ -42,9 +75,21 @@ export default function History() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Simulation History</h1>
-        <p className="text-muted-foreground">Review and replay past blackjack simulations</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Simulation History</h1>
+          <p className="text-muted-foreground">Review and replay past blackjack simulations</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportToJSON} data-testid="button-export-json">
+            <Download className="h-4 w-4 mr-2" />
+            Export JSON
+          </Button>
+          <Button variant="outline" onClick={exportToCSV} data-testid="button-export-csv">
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       <ScrollArea className="h-[calc(100vh-200px)]">
