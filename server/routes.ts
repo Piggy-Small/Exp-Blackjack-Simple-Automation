@@ -233,6 +233,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all simulations
+  app.get("/api/simulations", async (req, res) => {
+    const simulations = await storage.getAllSimulations();
+    res.json(simulations);
+  });
+
   // Get simulation status
   app.get("/api/simulation/:id", async (req, res) => {
     const simulation = await storage.getSimulation(req.params.id);
