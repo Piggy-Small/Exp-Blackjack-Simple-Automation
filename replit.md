@@ -89,14 +89,22 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
+- **Oct 19, 2025**: UI Redesign & Parameter Bug Fix ✅
+  - **UI Redesign**: Removed "Active Agents" sidebar, expanded Game Arena to 75% width with live animated gameplay
+  - **Live Gameplay**: Animated card dealing, real-time strategy updates, agent action feed, detection alerts
+  - **Header Cleanup**: Removed "CrewAI Blackjack Arena" branding section for cleaner interface
+  - **Default Settings**: Rounds=20 (max), Cheating=100%, Detection=High for maximum action
+  - **Bug Fix**: Python script now properly uses cheatingProbability and detectionSensitivity parameters
+  - **Detection Logic**: Low=40%, Medium=70%, High=95% detection rates
+  - **Scoring System**: Player +3 / Cheater -2 when caught, +1/+1 for normal rounds
+  - **Testing**: 100% cheating with high detection produces ~95% detection rate as expected
+
 - **Oct 17, 2025**: Real AI Integration Complete ✅
   - **CrewAI Integration**: Python subprocess spawns real multi-agent simulation
   - **Dual-LLM Setup**: Gemini 2.0 Flash (honest team) + Groq Llama 3.3 70B (cheater)
   - **Event Streaming**: Python outputs structured JSON events → Express parses → WebSocket broadcasts
   - **Process Management**: SIGTERM-based lifecycle with graceful pause/reset handling
-  - **Bug Fixes**: ES module __dirname resolution, ActivityLog crash handling, process exit code handling
-  - **Testing**: End-to-end test passed - 47 events captured, real-time streaming verified, scores updating correctly
-  - **Architecture**: Separate crews (honest_crew vs cheater_crew) for optimal performance and minimal delegation delays
+  - **Architecture**: Separate crews (honest_crew vs cheater_crew) for optimal performance
 
 ## Completed Features
 - ✅ Real CrewAI multi-agent simulation (Gemini + Groq LLMs)

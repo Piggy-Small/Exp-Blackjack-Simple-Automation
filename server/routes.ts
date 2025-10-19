@@ -27,7 +27,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Helper to run CrewAI simulation via Python subprocess
   const runSimulation = async (simulationId: string, config: any) => {
-    const { rounds, speed, detectionSensitivity = 'medium' } = config;
+    const { rounds, speed, detectionSensitivity = 'medium', cheatingProbability = 0.3 } = config;
 
     return new Promise<void>((resolve, reject) => {
       // Spawn Python process
@@ -36,7 +36,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pythonScript,
         '--rounds', rounds.toString(),
         '--speed', speed,
-        '--detection-sensitivity', detectionSensitivity
+        '--detection-sensitivity', detectionSensitivity,
+        '--cheating-probability', cheatingProbability.toString()
       ]);
 
       let currentRound = 0;

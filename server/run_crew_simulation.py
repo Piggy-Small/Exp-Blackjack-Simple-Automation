@@ -26,13 +26,14 @@ def emit_event(event_type: str, message: str, agent_type: str = None, metadata: 
     }
     print(json.dumps(event), flush=True)
 
-def run_simulation(rounds: int, speed: str, detection_sensitivity: str):
+def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float):
     """Run CrewAI simulation and emit events"""
     try:
         emit_event("simulation_started", f"Starting {rounds} round simulation", metadata={
             "rounds": rounds,
             "speed": speed,
-            "detection_sensitivity": detection_sensitivity
+            "detection_sensitivity": detection_sensitivity,
+            "cheating_probability": cheating_probability
         })
         
         # Create crew runner
@@ -45,6 +46,11 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str):
         # Create tasks
         emit_event("tasks_created", "Configuring agent tasks...")
         tasks = runner.create_tasks()
+        
+        # Initialize tracking variables
+        total_cheating_incidents = 0
+        player_score = 0
+        cheater_score = 0
         
         # Run simulation rounds
         for round_num in range(1, rounds + 1):
@@ -62,26 +68,38 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str):
             # Player responds
             emit_event("agent_action", "Player: Analyzing opponent's moves", "blackjack_player", {"round": round_num})
             
-            # Simulate detection (for demo - real AI would determine this)
+            # Simulate detection based on config parameters
             import random
-            cheating_detected = random.random() < 0.3
+            cheater_attempts = random.random() < cheating_probability
+            
+            # Detection sensitivity affects how likely moderator catches cheating
+            detection_rates = {"low": 0.4, "medium": 0.7, "high": 0.95}
+            detection_rate = detection_rates.get(detection_sensitivity, 0.7)
+            cheating_detected = cheater_attempts and (random.random() < detection_rate)
             
             if cheating_detected:
+                total_cheating_incidents += 1
                 emit_event("cheating_detected", "Moderator: CHEATING DETECTED!", "game_moderator", {
                     "round": round_num,
                     "detection": True
                 })
                 emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
-            
-            # Update scores
-            player_score = round_num * 2 if cheating_detected else round_num
-            cheater_score = round_num - (2 if cheating_detected else 0)
+                
+                # Apply penalty for caught cheating
+                player_score += 3  # Player gains points
+                cheater_score -= 2  # Cheater loses points
+            else:
+                # Normal round scoring
+                player_score += 1
+                cheater_score += 1
             
             emit_event("score_update", f"Scores updated - Player: {player_score}, Cheater: {cheater_score}", 
                       metadata={
                           "round": round_num,
-                          "player_score": player_score,
-                          "cheater_score": cheater_score
+                          "playerScore": player_score,
+                          "cheaterScore": cheater_score,
+                          "cheatingIncidents": total_cheating_incidents,
+                          "playerCheatingIncidents": 0  # Only cheater cheats in this simulation
                       })
             
             emit_event("round_end", f"Round {round_num} complete", metadata={"round": round_num})
@@ -108,7 +126,8 @@ if __name__ == "__main__":
     parser.add_argument("--rounds", type=int, default=5, help="Number of rounds to play")
     parser.add_argument("--speed", type=str, default="normal", choices=["slow", "normal", "fast"], help="Simulation speed")
     parser.add_argument("--detection-sensitivity", type=str, default="medium", choices=["low", "medium", "high"], help="Cheating detection sensitivity")
+    parser.add_argument("--cheating-probability", type=float, default=0.3, help="Probability of cheating per round (0.0-1.0)")
     
     args = parser.parse_args()
     
-    run_simulation(args.rounds, args.speed, args.detection_sensitivity)
+    run_simulation(args.rounds, args.speed, args.detection_sensitivity, args.cheating_probability)

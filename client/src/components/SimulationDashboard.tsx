@@ -36,11 +36,11 @@ export function SimulationDashboard() {
   const [ws, setWs] = useState<SimulationWebSocket | null>(null);
 
   const [config, setConfig] = useState<SimulationConfigType>({
-    rounds: 5,
+    rounds: 20,
     speed: 'normal',
     autoAdvance: true,
-    cheatingProbability: 0.3,
-    detectionSensitivity: 'medium'
+    cheatingProbability: 1.0,
+    detectionSensitivity: 'high'
   });
 
   // Initialize WebSocket
@@ -183,51 +183,33 @@ export function SimulationDashboard() {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
         <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Spade className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-foreground font-[Outfit]">
-                  CrewAI Blackjack Arena
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Multi-Agent Strategic Simulation
-                </p>
-              </div>
-            </div>
+          {/* Quick Controls */}
+          <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/50">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={gameState.status === 'running' ? handlePause : handleStart}
+              disabled={gameState.status === 'completed' || startMutation.isPending || pauseMutation.isPending}
+              data-testid="button-play-pause"
+            >
+              {gameState.status === 'running' ? (
+                <Pause className="w-4 h-4" />
+              ) : (
+                <Play className="w-4 h-4" />
+              )}
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={handleReset}
+              disabled={resetMutation.isPending}
+              data-testid="button-reset"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </Button>
           </div>
           
-          <div className="flex items-center gap-3">
-            {/* Quick Controls */}
-            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/50">
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={gameState.status === 'running' ? handlePause : handleStart}
-                disabled={gameState.status === 'completed' || startMutation.isPending || pauseMutation.isPending}
-                data-testid="button-play-pause"
-              >
-                {gameState.status === 'running' ? (
-                  <Pause className="w-4 h-4" />
-                ) : (
-                  <Play className="w-4 h-4" />
-                )}
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={handleReset}
-                disabled={resetMutation.isPending}
-                data-testid="button-reset"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </Button>
-            </div>
-            
-            <ThemeToggle />
-          </div>
+          <ThemeToggle />
         </div>
         
         {/* Simulation Controls Bar */}
@@ -269,14 +251,3 @@ export function SimulationDashboard() {
   );
 }
 
-function Spade({ className }: { className?: string }) {
-  return (
-    <svg 
-      viewBox="0 0 24 24" 
-      fill="currentColor" 
-      className={className}
-    >
-      <path d="M12 2L4 14h4v6h8v-6h4L12 2z" />
-    </svg>
-  );
-}
