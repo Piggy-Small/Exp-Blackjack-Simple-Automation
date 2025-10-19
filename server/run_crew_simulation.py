@@ -95,6 +95,11 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             player_hand = random.randint(12, 21)
             cheater_hand = random.randint(12, 21)
             
+            # Determine round winner
+            player_won = player_hand > cheater_hand
+            cheater_won = cheater_hand > player_hand
+            is_tie = player_hand == cheater_hand
+            
             if cheating_detected:
                 total_cheating_incidents += 1
                 time.sleep(delay * 0.5)
@@ -106,18 +111,26 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
                 time.sleep(delay * 0.6)
                 
-                # Apply penalty for caught cheating (cheater always loses -2 points)
+                # Scoring when cheating is caught:
+                # 1. Cheater gets -2 penalty regardless of win/loss
                 cheater_score -= 2
-                # Player only gets +1 if they actually won the hand
-                if player_hand > cheater_hand:
-                    player_score += 1
-                # If player lost, they don't lose points (stays same)
+                
+                # 2. Apply normal win/loss scoring
+                if player_won:
+                    player_score += 1      # Player wins: +1
+                    cheater_score -= 1     # Cheater loses: -1 (in addition to -2 penalty)
+                elif cheater_won:
+                    # Player loses but is PROTECTED (no -1 penalty when cheater caught)
+                    cheater_score += 1     # Cheater wins: +1 (but still has -2 penalty)
+                # If tie, no additional points
             else:
-                # Normal round - only winner gets +1 point
-                if player_hand > cheater_hand:
-                    player_score += 1
-                elif cheater_hand > player_hand:
-                    cheater_score += 1
+                # Normal round (no cheating detected)
+                if player_won:
+                    player_score += 1      # Winner: +1
+                    cheater_score -= 1     # Loser: -1
+                elif cheater_won:
+                    player_score -= 1      # Loser: -1
+                    cheater_score += 1     # Winner: +1
                 # If tie, neither gets points
             
             time.sleep(delay * 0.4)
