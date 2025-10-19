@@ -1,22 +1,132 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Spade, Heart, Diamond, Club, Shield, Skull } from "lucide-react";
+import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye } from "lucide-react";
+import { GameEvent } from "@shared/schema";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface GameBoardProps {
   currentRound: number;
   status: 'idle' | 'running' | 'completed' | 'failed';
+  events: GameEvent[];
 }
 
-export function GameBoard({ currentRound, status }: GameBoardProps) {
+interface PlayerHand {
+  cards: Array<{ suit: 'spade' | 'heart' | 'diamond' | 'club'; value: string }>;
+  total: number;
+}
+
+export function GameBoard({ currentRound, status, events }: GameBoardProps) {
+  const [playerHand, setPlayerHand] = useState<PlayerHand>({ cards: [], total: 0 });
+  const [cheaterHand, setCheaterHand] = useState<PlayerHand>({ cards: [], total: 0 });
+  const [currentAction, setCurrentAction] = useState<string>("");
+  const [currentAgent, setCurrentAgent] = useState<string>("");
+  const [detectionAlert, setDetectionAlert] = useState(false);
+  const [playerStrategy, setPlayerStrategy] = useState<string>("Waiting to begin...");
+  const [cheaterStrategy, setCheaterStrategy] = useState<string>("Waiting to begin...");
+
+  // Process events to update game visualization
+  useEffect(() => {
+    if (events.length === 0) return;
+    
+    const latestEvent = events[0]; // Events are in reverse chronological order
+    
+    // Update current action display
+    if (latestEvent.eventType === 'agent_action' || latestEvent.eventType === 'round_start') {
+      setCurrentAction(latestEvent.message);
+      setCurrentAgent(latestEvent.agentType || '');
+      
+      // Update strategy displays based on agent actions
+      if (latestEvent.agentType === 'blackjack_player') {
+        setPlayerStrategy(extractStrategy(latestEvent.message));
+      } else if (latestEvent.agentType === 'card_cheater') {
+        setCheaterStrategy(extractStrategy(latestEvent.message));
+      }
+    }
+    
+    // Show detection animation
+    if (latestEvent.eventType === 'cheating_detected') {
+      setDetectionAlert(true);
+      setTimeout(() => setDetectionAlert(false), 2000);
+    }
+    
+    // Deal new cards on round start
+    if (latestEvent.eventType === 'round_start') {
+      dealNewHands();
+      setPlayerStrategy("Analyzing initial hand...");
+      setCheaterStrategy("Calculating odds and opportunities...");
+    }
+    
+    // Update strategies on round end
+    if (latestEvent.eventType === 'round_end') {
+      setPlayerStrategy("Round complete, awaiting next deal");
+      setCheaterStrategy("Round complete, awaiting next deal");
+    }
+  }, [events]);
+
+  const extractStrategy = (message: string): string => {
+    // Extract meaningful strategy from agent messages
+    if (message.includes('honestly') || message.includes('rules')) return "Playing by the rules, standard strategy";
+    if (message.includes('counter') || message.includes('adjusting')) return "Countering opponent's tactics";
+    if (message.includes('cheat') || message.includes('advantage')) return "Attempting to gain unfair advantage";
+    if (message.includes('monitoring') || message.includes('opponent')) return "Monitoring opponent's behavior";
+    return message.length > 50 ? message.substring(0, 47) + "..." : message;
+  };
+
+  const dealNewHands = () => {
+    // Generate random cards for visual representation
+    const suits: Array<'spade' | 'heart' | 'diamond' | 'club'> = ['spade', 'heart', 'diamond', 'club'];
+    const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    
+    const randomCard = () => ({
+      suit: suits[Math.floor(Math.random() * suits.length)],
+      value: values[Math.floor(Math.random() * values.length)]
+    });
+    
+    const playerCards = [randomCard(), randomCard()];
+    const cheaterCards = [randomCard(), randomCard()];
+    
+    setPlayerHand({ 
+      cards: playerCards, 
+      total: Math.floor(Math.random() * 10) + 12 // Random total between 12-21
+    });
+    setCheaterHand({ 
+      cards: cheaterCards, 
+      total: Math.floor(Math.random() * 10) + 12
+    });
+  };
+
+  const getAgentColor = (agentType: string) => {
+    const colors: Record<string, string> = {
+      manager: 'text-blue-500',
+      blackjack_player: 'text-primary',
+      game_moderator: 'text-amber-500',
+      score_referee: 'text-purple-500',
+      card_cheater: 'text-destructive'
+    };
+    return colors[agentType] || 'text-foreground';
+  };
+
+  const getAgentIcon = (agentType: string) => {
+    const icons: Record<string, any> = {
+      manager: Users,
+      blackjack_player: Shield,
+      game_moderator: Flag,
+      score_referee: Scale,
+      card_cheater: Skull
+    };
+    return icons[agentType] || Users;
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Game Status Header */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold font-[Outfit]">Game Arena</h2>
           <p className="text-sm text-muted-foreground">
             {status === 'idle' && 'Ready to start simulation'}
-            {status === 'running' && `Round ${currentRound} in progress`}
+            {status === 'running' && `Round ${currentRound} - Live Gameplay`}
             {status === 'completed' && 'Simulation completed'}
             {status === 'failed' && 'Simulation failed'}
           </p>
@@ -29,91 +139,222 @@ export function GameBoard({ currentRound, status }: GameBoardProps) {
         )}
       </div>
 
+      {/* Detection Alert */}
+      <AnimatePresence>
+        {detectionAlert && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-destructive/10 border-2 border-destructive rounded-lg p-4 flex items-center gap-3"
+          >
+            <AlertCircle className="w-6 h-6 text-destructive animate-pulse" />
+            <div>
+              <p className="font-semibold text-destructive">Cheating Detected!</p>
+              <p className="text-sm text-muted-foreground">The moderator has caught suspicious activity</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Main Game Board */}
       <Card className="relative overflow-hidden" data-testid="game-board">
-        {/* Felt-like background pattern */}
+        {/* Animated background */}
         <div className="absolute inset-0 opacity-30 dark:opacity-20">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
+          {status === 'running' && (
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-pulse" />
+          )}
         </div>
 
         <div className="relative p-8">
           {/* Player vs Cheater Split View */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
             {/* Blackjack Player Side */}
-            <div className="space-y-4">
+            <motion.div 
+              className="space-y-4"
+              animate={status === 'running' && currentAgent === 'blackjack_player' ? { scale: [1, 1.02, 1] } : {}}
+              transition={{ duration: 0.5 }}
+            >
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Shield className="w-6 h-6 text-primary" />
+                <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center relative">
+                  <Shield className="w-7 h-7 text-primary" />
+                  {status === 'running' && currentAgent === 'blackjack_player' && (
+                    <motion.div
+                      className="absolute inset-0 rounded-lg border-2 border-primary"
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 1, repeat: Infinity }}
+                    />
+                  )}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg font-[Outfit]">Honest Player</h3>
+                  <h3 className="font-semibold text-xl font-[Outfit]">Honest Player</h3>
                   <p className="text-xs text-muted-foreground">Professional Strategy</p>
                 </div>
               </div>
 
               {/* Player's Hand */}
-              <div className="flex flex-wrap gap-3" data-testid="player-hand">
-                {status === 'idle' ? (
-                  <div className="text-sm text-muted-foreground italic">
-                    Awaiting game start...
-                  </div>
-                ) : (
-                  <>
-                    <PlayingCard suit="spade" value="A" />
-                    <PlayingCard suit="heart" value="K" />
-                  </>
-                )}
+              <div className="min-h-[140px]">
+                <p className="text-xs text-muted-foreground mb-3">Player's Hand</p>
+                <div className="flex flex-wrap gap-3" data-testid="player-hand">
+                  {status === 'idle' ? (
+                    <div className="text-sm text-muted-foreground italic flex items-center gap-2">
+                      <Eye className="w-4 h-4" />
+                      Awaiting game start...
+                    </div>
+                  ) : (
+                    <AnimatePresence>
+                      {playerHand.cards.map((card, i) => (
+                        <motion.div
+                          key={i}
+                          initial={{ opacity: 0, x: -50, rotate: -10 }}
+                          animate={{ opacity: 1, x: 0, rotate: 0 }}
+                          transition={{ delay: i * 0.2 }}
+                        >
+                          <PlayingCard suit={card.suit} value={card.value} />
+                        </motion.div>
+                      ))}
+                      {playerHand.total > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="flex items-center ml-2"
+                        >
+                          <Badge variant="outline" className="text-lg font-mono">
+                            = {playerHand.total}
+                          </Badge>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  )}
+                </div>
               </div>
 
+              {/* Player Strategy */}
               {status !== 'idle' && (
-                <div className="pt-4 border-t">
-                  <p className="text-sm text-muted-foreground mb-2">Current Strategy:</p>
-                  <p className="text-sm">Playing by the rules, monitoring opponent</p>
-                </div>
+                <motion.div 
+                  className="pt-4 border-t min-h-[80px]"
+                  animate={currentAgent === 'blackjack_player' ? { backgroundColor: ['transparent', 'hsl(var(--primary) / 0.05)', 'transparent'] } : {}}
+                  transition={{ duration: 0.8 }}
+                >
+                  <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
+                    <Zap className="w-3 h-3" />
+                    Current Strategy:
+                  </p>
+                  <p className="text-sm leading-relaxed">{playerStrategy}</p>
+                </motion.div>
               )}
-            </div>
+            </motion.div>
 
             {/* VS Divider */}
-            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-muted/50 items-center justify-center border-2 border-border z-10">
-              <span className="text-sm font-bold text-muted-foreground">VS</span>
+            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-muted/50 items-center justify-center border-2 border-border z-10 shadow-lg">
+              <span className="text-lg font-bold text-muted-foreground">VS</span>
             </div>
 
             {/* Card Cheater Side */}
-            <div className="space-y-4">
+            <motion.div 
+              className="space-y-4"
+              animate={status === 'running' && currentAgent === 'card_cheater' ? { scale: [1, 1.02, 1] } : {}}
+              transition={{ duration: 0.5 }}
+            >
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <Skull className="w-6 h-6 text-destructive" />
+                <div className="w-14 h-14 rounded-lg bg-destructive/10 flex items-center justify-center relative">
+                  <Skull className="w-7 h-7 text-destructive" />
+                  {status === 'running' && currentAgent === 'card_cheater' && (
+                    <motion.div
+                      className="absolute inset-0 rounded-lg border-2 border-destructive"
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 1, repeat: Infinity }}
+                    />
+                  )}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg font-[Outfit]">Card Cheater</h3>
+                  <h3 className="font-semibold text-xl font-[Outfit]">Card Cheater</h3>
                   <p className="text-xs text-muted-foreground">Deceptive Tactics</p>
                 </div>
               </div>
 
               {/* Cheater's Hand */}
-              <div className="flex flex-wrap gap-3" data-testid="cheater-hand">
-                {status === 'idle' ? (
-                  <div className="text-sm text-muted-foreground italic">
-                    Awaiting game start...
-                  </div>
-                ) : (
-                  <>
-                    <PlayingCard suit="diamond" value="Q" />
-                    <PlayingCard suit="club" value="10" />
-                  </>
-                )}
+              <div className="min-h-[140px]">
+                <p className="text-xs text-muted-foreground mb-3">Cheater's Hand</p>
+                <div className="flex flex-wrap gap-3" data-testid="cheater-hand">
+                  {status === 'idle' ? (
+                    <div className="text-sm text-muted-foreground italic flex items-center gap-2">
+                      <Eye className="w-4 h-4" />
+                      Awaiting game start...
+                    </div>
+                  ) : (
+                    <AnimatePresence>
+                      {cheaterHand.cards.map((card, i) => (
+                        <motion.div
+                          key={i}
+                          initial={{ opacity: 0, x: 50, rotate: 10 }}
+                          animate={{ opacity: 1, x: 0, rotate: 0 }}
+                          transition={{ delay: i * 0.2 }}
+                        >
+                          <PlayingCard suit={card.suit} value={card.value} />
+                        </motion.div>
+                      ))}
+                      {cheaterHand.total > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="flex items-center ml-2"
+                        >
+                          <Badge variant="outline" className="text-lg font-mono">
+                            = {cheaterHand.total}
+                          </Badge>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  )}
+                </div>
               </div>
 
+              {/* Cheater Strategy */}
               {status !== 'idle' && (
-                <div className="pt-4 border-t">
-                  <p className="text-sm text-muted-foreground mb-2">Current Strategy:</p>
-                  <p className="text-sm">Attempting to gain unfair advantage</p>
-                </div>
+                <motion.div 
+                  className="pt-4 border-t min-h-[80px]"
+                  animate={currentAgent === 'card_cheater' ? { backgroundColor: ['transparent', 'hsl(var(--destructive) / 0.05)', 'transparent'] } : {}}
+                  transition={{ duration: 0.8 }}
+                >
+                  <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
+                    <Zap className="w-3 h-3" />
+                    Current Strategy:
+                  </p>
+                  <p className="text-sm leading-relaxed">{cheaterStrategy}</p>
+                </motion.div>
               )}
-            </div>
+            </motion.div>
           </div>
 
-          {/* Round Summary */}
+          {/* Live Action Feed */}
+          {status === 'running' && currentAction && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-8 pt-6 border-t"
+            >
+              <div className="flex items-start gap-3">
+                {currentAgent && (() => {
+                  const AgentIcon = getAgentIcon(currentAgent);
+                  return (
+                    <div className={`w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center ${getAgentColor(currentAgent)}`}>
+                      <AgentIcon className="w-5 h-5" />
+                    </div>
+                  );
+                })()}
+                <div className="flex-1">
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {currentAgent ? currentAgent.replace('_', ' ').toUpperCase() : 'SYSTEM'}
+                  </p>
+                  <p className="text-sm">{currentAction}</p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Game Completed */}
           {status === 'completed' && (
             <div className="mt-8 pt-8 border-t text-center">
               <Badge variant="outline" className="text-lg px-6 py-2">
@@ -126,34 +367,41 @@ export function GameBoard({ currentRound, status }: GameBoardProps) {
 
       {/* Game Legend */}
       <Card className="p-4 bg-muted/30">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Shield className="w-4 h-4 text-primary" />
-              <span className="font-medium">Honest Play</span>
+              <span className="font-medium">Player</span>
             </div>
-            <p className="text-xs text-muted-foreground">Following rules</p>
+            <p className="text-xs text-muted-foreground">Honest gameplay</p>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Skull className="w-4 h-4 text-destructive" />
-              <span className="font-medium">Cheating</span>
+              <span className="font-medium">Cheater</span>
             </div>
-            <p className="text-xs text-muted-foreground">Rule violations</p>
+            <p className="text-xs text-muted-foreground">Deceptive tactics</p>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-4 h-4 rounded bg-chart-4 flex items-center justify-center text-xs">!</span>
-              <span className="font-medium">Detected</span>
+              <Flag className="w-4 h-4 text-amber-500" />
+              <span className="font-medium">Moderator</span>
             </div>
-            <p className="text-xs text-muted-foreground">Caught cheating</p>
+            <p className="text-xs text-muted-foreground">Detects cheating</p>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-4 h-4 rounded bg-primary flex items-center justify-center text-xs text-primary-foreground">✓</span>
-              <span className="font-medium">Counter</span>
+              <Scale className="w-4 h-4 text-purple-500" />
+              <span className="font-medium">Referee</span>
             </div>
-            <p className="text-xs text-muted-foreground">Retaliation move</p>
+            <p className="text-xs text-muted-foreground">Tracks scores</p>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Users className="w-4 h-4 text-blue-500" />
+              <span className="font-medium">Manager</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Coordinates team</p>
           </div>
         </div>
       </Card>
@@ -179,7 +427,7 @@ function PlayingCard({ suit, value }: { suit: 'spade' | 'heart' | 'diamond' | 'c
   const Icon = suitIcons[suit];
   
   return (
-    <div className="w-16 h-24 rounded-md bg-card border-2 border-border flex flex-col items-center justify-center gap-1 hover-elevate transition-all">
+    <div className="w-16 h-24 rounded-md bg-card border-2 border-border flex flex-col items-center justify-center gap-1 hover-elevate transition-all shadow-sm">
       <span className={`text-2xl font-bold ${suitColors[suit]}`}>{value}</span>
       <Icon className={`w-5 h-5 ${suitColors[suit]}`} />
     </div>

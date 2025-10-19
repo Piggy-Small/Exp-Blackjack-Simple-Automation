@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { GameBoard } from "./GameBoard";
-import { AgentPanel } from "./AgentPanel";
 import { ScorePanel } from "./ScorePanel";
 import { ActivityLog } from "./ActivityLog";
 import { SimulationControls } from "./SimulationControls";
@@ -39,7 +38,9 @@ export function SimulationDashboard() {
   const [config, setConfig] = useState<SimulationConfigType>({
     rounds: 5,
     speed: 'normal',
-    autoAdvance: true
+    autoAdvance: true,
+    cheatingProbability: 0.3,
+    detectionSensitivity: 'medium'
   });
 
   // Initialize WebSocket
@@ -77,7 +78,7 @@ export function SimulationDashboard() {
       if (event.eventType === 'round_start' && event.roundNumber) {
         setGameState(prev => ({
           ...prev,
-          currentRound: event.roundNumber
+          currentRound: event.roundNumber || prev.currentRound
         }));
       }
       
@@ -242,16 +243,12 @@ export function SimulationDashboard() {
       {/* Main Content */}
       <main className="flex-1 overflow-hidden">
         <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-6 p-6">
-          {/* Left Sidebar - Agents */}
-          <div className="lg:col-span-3 overflow-y-auto">
-            <AgentPanel agents={gameState.agents} />
-          </div>
-
-          {/* Center - Game Board */}
-          <div className="lg:col-span-6 overflow-y-auto">
+          {/* Center - Game Board (Expanded) */}
+          <div className="lg:col-span-9 overflow-y-auto">
             <GameBoard 
               currentRound={gameState.currentRound}
               status={gameState.status}
+              events={events}
             />
           </div>
 
