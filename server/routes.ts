@@ -237,6 +237,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(simulation);
   });
 
+  // Resume simulation
+  app.post("/api/simulation/:id/resume", async (req, res) => {
+    const id = req.params.id;
+    
+    const simulation = await storage.getSimulation(id);
+    if (!simulation) {
+      return res.status(404).json({ error: "Simulation not found" });
+    }
+
+    // Get the config from active simulations or use defaults
+    const activeSim = activeSimulations.get(id);
+    const config = activeSim?.config || {
+      rounds: simulation.totalRounds || 5,
+      speed: 'normal',
+      detectionSensitivity: 'medium',
+      cheatingProbability: 0.3
+    };
+
+    // Update status to running
+    await storage.updateSimulation(id, {
+      status: 'running'
+    });
+
+    // Restart simulation asynchronously
+    runSimulation(id, config).catch(console.error);
+
+    res.json({ ...simulation, status: 'running' });
+  });
+
   // Reset/Stop simulation
   app.post("/api/simulation/:id/reset", async (req, res) => {
     const id = req.params.id;

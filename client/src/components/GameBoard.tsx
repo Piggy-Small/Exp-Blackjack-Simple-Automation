@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface GameBoardProps {
   currentRound: number;
-  status: 'idle' | 'running' | 'completed' | 'failed';
+  status: 'idle' | 'running' | 'paused' | 'completed' | 'failed';
   events: GameEvent[];
   onStart: () => void;
   onPause: () => void;
@@ -253,9 +253,9 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               )}
             </motion.div>
 
-            {/* Center Control Button - Replaces VS */}
-            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-              {status === 'idle' || status === 'completed' ? (
+            {/* Center Control Button - Between Players */}
+            <div className="hidden md:flex absolute left-1/2 top-1/3 -translate-x-1/2 z-10">
+              {status === 'idle' ? (
                 <motion.div
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -263,15 +263,32 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                 >
                   <Button
                     size="icon"
-                    onClick={status === 'completed' ? onReset : onStart}
-                    disabled={isStarting || isResetting}
+                    onClick={onStart}
+                    disabled={isStarting}
                     className="w-20 h-20 rounded-full shadow-2xl"
                     data-testid="button-start-simulation"
                   >
-                    {status === 'completed' ? (
-                      <RotateCcw className="w-8 h-8" />
-                    ) : (
+                    <Play className="w-8 h-8" />
+                  </Button>
+                </motion.div>
+              ) : status === 'running' || status === 'paused' ? (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Button
+                    size="icon"
+                    variant={status === 'paused' ? 'default' : 'secondary'}
+                    onClick={onPause}
+                    disabled={isPausing}
+                    className="w-20 h-20 rounded-full shadow-2xl"
+                    data-testid="button-pause-resume"
+                  >
+                    {status === 'paused' ? (
                       <Play className="w-8 h-8" />
+                    ) : (
+                      <Pause className="w-8 h-8" />
                     )}
                   </Button>
                 </motion.div>
@@ -283,13 +300,12 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                 >
                   <Button
                     size="icon"
-                    variant="secondary"
-                    onClick={onPause}
-                    disabled={isPausing}
+                    onClick={onReset}
+                    disabled={isResetting}
                     className="w-20 h-20 rounded-full shadow-2xl"
-                    data-testid="button-pause-simulation"
+                    data-testid="button-reset"
                   >
-                    <Pause className="w-8 h-8" />
+                    <RotateCcw className="w-8 h-8" />
                   </Button>
                 </motion.div>
               )}

@@ -5,8 +5,6 @@ import { ScorePanel } from "./ScorePanel";
 import { ActivityLog } from "./ActivityLog";
 import { ThemeToggle } from "./ThemeToggle";
 import { GameState, SimulationConfigType, GameEvent } from "@shared/schema";
-import { Play, Pause, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SimulationWebSocket } from "@/lib/websocket";
@@ -123,7 +121,7 @@ export function SimulationDashboard() {
     }
   });
 
-  // Pause simulation mutation
+  // Pause simulation mutation (pauses but keeps simulation active)
   const pauseMutation = useMutation({
     mutationFn: async () => {
       if (!gameState.simulationId) throw new Error('No active simulation');
@@ -131,7 +129,19 @@ export function SimulationDashboard() {
       return await res.json();
     },
     onSuccess: () => {
-      setGameState(prev => ({ ...prev, status: 'idle' }));
+      setGameState(prev => ({ ...prev, status: 'paused' }));
+    }
+  });
+  
+  // Resume simulation mutation (continues from where it paused)
+  const resumeMutation = useMutation({
+    mutationFn: async () => {
+      if (!gameState.simulationId) throw new Error('No paused simulation');
+      const res = await apiRequest('POST', `/api/simulation/${gameState.simulationId}/resume`, {});
+      return await res.json();
+    },
+    onSuccess: () => {
+      setGameState(prev => ({ ...prev, status: 'running' }));
     }
   });
 
@@ -170,7 +180,11 @@ export function SimulationDashboard() {
   };
 
   const handlePause = () => {
-    pauseMutation.mutate();
+    if (gameState.status === 'paused') {
+      resumeMutation.mutate();
+    } else {
+      pauseMutation.mutate();
+    }
   };
 
   const handleReset = () => {
@@ -179,40 +193,7 @@ export function SimulationDashboard() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div className="flex items-center justify-between px-6 py-4">
-          {/* Quick Controls */}
-          <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/50">
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={gameState.status === 'running' ? handlePause : handleStart}
-              disabled={gameState.status === 'completed' || startMutation.isPending || pauseMutation.isPending}
-              data-testid="button-play-pause"
-            >
-              {gameState.status === 'running' ? (
-                <Pause className="w-4 h-4" />
-              ) : (
-                <Play className="w-4 h-4" />
-              )}
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={handleReset}
-              disabled={resetMutation.isPending}
-              data-testid="button-reset"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </Button>
-          </div>
-          
-          <ThemeToggle />
-        </div>
-      </header>
-
-      {/* Main Content */}
+      {/* Main Content - No Header */}
       <main className="flex-1 overflow-hidden">
         <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-6 p-6">
           {/* Center - Game Board (Expanded) */}
@@ -225,7 +206,7 @@ export function SimulationDashboard() {
               onPause={handlePause}
               onReset={handleReset}
               isStarting={startMutation.isPending}
-              isPausing={pauseMutation.isPending}
+              isPausing={pauseMutation.isPending || resumeMutation.isPending}
               isResetting={resetMutation.isPending}
             />
           </div>

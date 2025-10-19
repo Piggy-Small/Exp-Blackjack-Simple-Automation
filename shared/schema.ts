@@ -50,7 +50,7 @@ export const gameEvents = pgTable("game_events", {
 // TypeScript types for frontend
 export interface GameState {
   simulationId: string | null;
-  status: 'idle' | 'running' | 'completed' | 'failed';
+  status: 'idle' | 'running' | 'paused' | 'completed' | 'failed';
   currentRound: number;
   playerScore: number;
   cheaterScore: number;
