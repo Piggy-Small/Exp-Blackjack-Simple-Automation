@@ -52,6 +52,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         total_cheating_incidents = 0
         player_score = 0
         cheater_score = 0
+        caught_last_round = False  # Track if cheater was caught in previous round
         
         # Speed delays (in seconds) - realistic gameplay timing
         speed_delays = {
@@ -84,7 +85,15 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             # Simulate detection based on config parameters
             import random
-            cheater_attempts = random.random() < cheating_probability
+            
+            # Cheating cooldown: If caught last round, must play fair this round
+            if caught_last_round:
+                cheater_attempts = False
+                caught_last_round = False  # Reset flag after forced fair play
+                emit_event("agent_action", "Cheater: Playing fair this round (caught last time)", "card_cheater", {"round": round_num})
+                time.sleep(delay * 0.5)
+            else:
+                cheater_attempts = random.random() < cheating_probability
             
             # Detection sensitivity affects how likely moderator catches cheating
             detection_rates = {"low": 0.4, "medium": 0.7, "high": 0.95}
@@ -102,6 +111,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             if cheating_detected:
                 total_cheating_incidents += 1
+                caught_last_round = True  # Force fair play next round
                 time.sleep(delay * 0.5)
                 emit_event("cheating_detected", "Moderator: CHEATING DETECTED!", "game_moderator", {
                     "round": round_num,
@@ -112,17 +122,13 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 time.sleep(delay * 0.6)
                 
                 # Scoring when cheating is caught:
-                # 1. Cheater gets -2 penalty regardless of win/loss
+                # Cheater gets -2 penalty ONLY (no points even if they win)
                 cheater_score -= 2
                 
-                # 2. Apply normal win/loss scoring
+                # Player protected from loss penalty but still gets +1 if they won
                 if player_won:
                     player_score += 1      # Player wins: +1
-                    cheater_score -= 1     # Cheater loses: -1 (in addition to -2 penalty)
-                elif cheater_won:
-                    # Player loses but is PROTECTED (no -1 penalty when cheater caught)
-                    cheater_score += 1     # Cheater wins: +1 (but still has -2 penalty)
-                # If tie, no additional points
+                # If cheater won or tie: Player gets 0 (protected from -1 loss)
             else:
                 # Normal round (no cheating detected)
                 if player_won:
