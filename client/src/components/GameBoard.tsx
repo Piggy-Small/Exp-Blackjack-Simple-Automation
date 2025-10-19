@@ -60,11 +60,10 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
     // Deal new cards on round start
     if (latestEvent.eventType === 'round_start') {
       dealNewHands();
-      setPlayerStrategy("Analyzing initial hand...");
-      setCheaterStrategy("Calculating odds and opportunities...");
+      // Don't override strategies - let agent_action events set them
     }
     
-    // Update strategies on round end
+    // Update strategies on round end  
     if (latestEvent.eventType === 'round_end') {
       setPlayerStrategy("Round complete, awaiting next deal");
       setCheaterStrategy("Round complete, awaiting next deal");
@@ -72,12 +71,14 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   }, [events]);
 
   const extractStrategy = (message: string): string => {
-    // Extract meaningful strategy from agent messages
-    if (message.includes('honestly') || message.includes('rules')) return "Playing by the rules, standard strategy";
-    if (message.includes('counter') || message.includes('adjusting')) return "Countering opponent's tactics";
-    if (message.includes('cheat') || message.includes('advantage')) return "Attempting to gain unfair advantage";
-    if (message.includes('monitoring') || message.includes('opponent')) return "Monitoring opponent's behavior";
-    return message.length > 50 ? message.substring(0, 47) + "..." : message;
+    // Extract the actual tactic/strategy from the message
+    // Messages come in format "Player: [tactic]" or "Cheater: [tactic]"
+    
+    // Remove agent prefix to show just the tactic
+    const tactics = message.replace(/^(Player|Cheater|Moderator|Manager|Referee):\s*/i, '');
+    
+    // Return the actual tactic message
+    return tactics || message;
   };
 
   const dealNewHands = () => {

@@ -29,6 +29,8 @@ def emit_event(event_type: str, message: str, agent_type: str | None = None, met
 
 def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float):
     """Run CrewAI simulation and emit events"""
+    import random
+    
     try:
         emit_event("simulation_started", f"Starting {rounds} round simulation", metadata={
             "rounds": rounds,
@@ -62,30 +64,57 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         }
         delay = speed_delays.get(speed, 1.5)
         
+        # Realistic tactical messages
+        cheater_tactics = [
+            "Attempting to mark cards with subtle scratches",
+            "Trying to peek at next card while dealer distracted",
+            "Using hand signals to communicate with accomplice",
+            "Attempting to swap cards when moderator looks away",
+            "Trying to distract dealer with fake chip drop",
+            "Planning to false shuffle the deck",
+            "Considering palming an ace for later use",
+            "Attempting to bend corner of high-value card",
+            "Trying to track dealer's hand patterns",
+            "Planning coordinated distraction with timing"
+        ]
+        
+        player_tactics = [
+            "Using basic strategy: hit on 12-16 against dealer 7+",
+            "Doubling down on 11 against dealer weak card",
+            "Standing on 17+ to minimize bust risk",
+            "Splitting pairs of 8s and Aces for better odds",
+            "Watching for tells in opponent's betting patterns",
+            "Calculating pot odds and expected value",
+            "Adjusting bet size based on recent wins/losses",
+            "Staying patient, waiting for strong hands",
+            "Tracking high cards to estimate remaining deck",
+            "Maintaining disciplined bankroll management"
+        ]
+        
         # Run simulation rounds
         for round_num in range(1, rounds + 1):
             emit_event("round_start", f"Round {round_num} begins", metadata={"round": round_num})
             time.sleep(delay)
             
             # Manager coordinates
-            emit_event("agent_action", "Manager: Coordinating team strategy", "manager", {"round": round_num})
+            emit_event("agent_action", "Manager: Coordinating team strategy and monitoring game flow", "manager", {"round": round_num})
             time.sleep(delay * 0.5)
             
-            # Cheater thinks (Groq - fast)
-            emit_event("agent_thinking", "Cheater: Brainstorming creative tactics...", "card_cheater", {"round": round_num})
+            # Cheater thinks - pick random tactic
+            cheater_tactic = random.choice(cheater_tactics)
+            emit_event("agent_thinking", f"Cheater: {cheater_tactic}", "card_cheater", {"round": round_num})
             time.sleep(delay)
             
             # Moderator watches
-            emit_event("agent_action", "Moderator: Monitoring for suspicious behavior", "game_moderator", {"round": round_num})
+            emit_event("agent_action", "Moderator: Watching hands closely for irregular movements", "game_moderator", {"round": round_num})
             time.sleep(delay * 0.8)
             
-            # Player responds
-            emit_event("agent_action", "Player: Analyzing opponent's moves", "blackjack_player", {"round": round_num})
+            # Player responds - pick random tactic
+            player_tactic = random.choice(player_tactics)
+            emit_event("agent_action", f"Player: {player_tactic}", "blackjack_player", {"round": round_num})
             time.sleep(delay * 0.7)
             
             # Simulate detection based on config parameters
-            import random
-            
             # Cheating cooldown: If caught last round, must play fair this round
             if caught_last_round:
                 cheater_attempts = False
