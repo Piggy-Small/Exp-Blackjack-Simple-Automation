@@ -89,20 +89,23 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
-- **Oct 19, 2025**: UI Redesign, Scoring Fix & Center Play Button ✅
+- **Oct 19, 2025**: UI Redesign, Scoring Fix & Cheating Cooldown ✅
   - **UI Redesign**: Removed "Active Agents" sidebar and controls section, expanded Game Arena to 75% width
   - **Center Play Button**: Large circular button in center of arena (replaces "VS" text) for Play/Pause/Reset
   - **Live Gameplay**: Animated card dealing, real-time strategy updates, agent action feed, detection alerts
   - **Slow Realistic Speed**: 3-second delays between actions for human-like gameplay (15-25 sec/round)
-  - **Scoring System** (Accurate Blackjack Rules):
-    - Normal round: Winner +1, Loser -1
-    - Cheating caught: Cheater -2 penalty (automatic)
-    - If Cheater caught + wins: Player 0 (protected), Cheater -1 (net: -2 penalty +1 win)
-    - If Cheater caught + loses: Player +1, Cheater -3 (net: -2 penalty -1 loss)
-    - Total Incidents counter tracks all detections
+  - **Scoring System** (Final Rules):
+    - **Normal round:** Winner +1, Loser -1, Tie 0
+    - **Cheating caught:** Cheater gets exactly -2 penalty (NO win points even if they won the hand)
+    - **Player protection:** Player never loses points when cheater caught (gets +1 if won, 0 if lost/tied)
+    - Examples: Caught+Player wins = Player +1, Cheater -2 | Caught+Cheater wins = Player 0, Cheater -2
+  - **Cheating Cooldown**: After getting caught, cheater MUST play fair for 1 round before attempting to cheat again
+    - Pattern: Caught Round N → Forced fair Round N+1 → Free to cheat Round N+2
+    - Activity log shows: "Cheater: Playing fair this round (caught last time)"
+  - **Total Incidents**: Counter accurately tracks number of times cheater caught
   - **Bug Fix**: Python script now properly uses cheatingProbability and detectionSensitivity parameters
   - **Detection Logic**: Low=40%, Medium=70%, High=95% detection rates
-  - **Testing**: Scoring verified with 100% cheating + high detection
+  - **Testing**: All features verified via end-to-end Playwright tests
 
 - **Oct 17, 2025**: Real AI Integration Complete ✅
   - **CrewAI Integration**: Python subprocess spawns real multi-agent simulation
