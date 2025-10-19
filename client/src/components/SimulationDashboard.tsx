@@ -221,6 +221,12 @@ export function SimulationDashboard() {
               currentRound={gameState.currentRound}
               status={gameState.status}
               events={events}
+              onStart={handleStart}
+              onPause={handlePause}
+              onReset={handleReset}
+              isStarting={startMutation.isPending}
+              isPausing={pauseMutation.isPending}
+              isResetting={resetMutation.isPending}
             />
           </div>
 

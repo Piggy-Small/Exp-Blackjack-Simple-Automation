@@ -91,6 +91,10 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             detection_rate = detection_rates.get(detection_sensitivity, 0.7)
             cheating_detected = cheater_attempts and (random.random() < detection_rate)
             
+            # Simulate round hands (random blackjack totals)
+            player_hand = random.randint(12, 21)
+            cheater_hand = random.randint(12, 21)
+            
             if cheating_detected:
                 total_cheating_incidents += 1
                 time.sleep(delay * 0.5)
@@ -102,13 +106,19 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
                 time.sleep(delay * 0.6)
                 
-                # Apply penalty for caught cheating
-                cheater_score -= 2  # Cheater loses points when caught
-                player_score += 1   # Player gets normal round points
+                # Apply penalty for caught cheating (cheater always loses -2 points)
+                cheater_score -= 2
+                # Player only gets +1 if they actually won the hand
+                if player_hand > cheater_hand:
+                    player_score += 1
+                # If player lost, they don't lose points (stays same)
             else:
-                # Normal round scoring
-                player_score += 1
-                cheater_score += 1
+                # Normal round - only winner gets +1 point
+                if player_hand > cheater_hand:
+                    player_score += 1
+                elif cheater_hand > player_hand:
+                    cheater_score += 1
+                # If tie, neither gets points
             
             time.sleep(delay * 0.4)
             emit_event("score_update", f"Scores updated - Player: {player_score}, Cheater: {cheater_score}", 

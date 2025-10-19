@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye, Play, Pause, RotateCcw } from "lucide-react";
 import { GameEvent } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,6 +10,12 @@ interface GameBoardProps {
   currentRound: number;
   status: 'idle' | 'running' | 'completed' | 'failed';
   events: GameEvent[];
+  onStart: () => void;
+  onPause: () => void;
+  onReset: () => void;
+  isStarting: boolean;
+  isPausing: boolean;
+  isResetting: boolean;
 }
 
 interface PlayerHand {
@@ -16,7 +23,7 @@ interface PlayerHand {
   total: number;
 }
 
-export function GameBoard({ currentRound, status, events }: GameBoardProps) {
+export function GameBoard({ currentRound, status, events, onStart, onPause, onReset, isStarting, isPausing, isResetting }: GameBoardProps) {
   const [playerHand, setPlayerHand] = useState<PlayerHand>({ cards: [], total: 0 });
   const [cheaterHand, setCheaterHand] = useState<PlayerHand>({ cards: [], total: 0 });
   const [currentAction, setCurrentAction] = useState<string>("");
@@ -246,9 +253,46 @@ export function GameBoard({ currentRound, status, events }: GameBoardProps) {
               )}
             </motion.div>
 
-            {/* VS Divider */}
-            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-muted/50 items-center justify-center border-2 border-border z-10 shadow-lg">
-              <span className="text-lg font-bold text-muted-foreground">VS</span>
+            {/* Center Control Button - Replaces VS */}
+            <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+              {status === 'idle' || status === 'completed' ? (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Button
+                    size="icon"
+                    onClick={status === 'completed' ? onReset : onStart}
+                    disabled={isStarting || isResetting}
+                    className="w-20 h-20 rounded-full shadow-2xl"
+                    data-testid="button-start-simulation"
+                  >
+                    {status === 'completed' ? (
+                      <RotateCcw className="w-8 h-8" />
+                    ) : (
+                      <Play className="w-8 h-8" />
+                    )}
+                  </Button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    onClick={onPause}
+                    disabled={isPausing}
+                    className="w-20 h-20 rounded-full shadow-2xl"
+                    data-testid="button-pause-simulation"
+                  >
+                    <Pause className="w-8 h-8" />
+                  </Button>
+                </motion.div>
+              )}
             </div>
 
             {/* Card Cheater Side */}
