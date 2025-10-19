@@ -8,6 +8,7 @@ import sys
 import os
 import json
 import argparse
+import time
 from datetime import datetime
 
 # Add server directory to path
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from crew_runner import create_crew_runner
 
-def emit_event(event_type: str, message: str, agent_type: str = None, metadata: dict = None):
+def emit_event(event_type: str, message: str, agent_type: str | None = None, metadata: dict | None = None):
     """Emit a structured JSON event to stdout"""
     event = {
         "type": event_type,
@@ -52,21 +53,34 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         player_score = 0
         cheater_score = 0
         
+        # Speed delays (in seconds) - realistic gameplay timing
+        speed_delays = {
+            'slow': 3.0,    # 3 seconds between actions (realistic human speed)
+            'normal': 1.5,  # 1.5 seconds between actions
+            'fast': 0.5     # 0.5 seconds between actions
+        }
+        delay = speed_delays.get(speed, 1.5)
+        
         # Run simulation rounds
         for round_num in range(1, rounds + 1):
             emit_event("round_start", f"Round {round_num} begins", metadata={"round": round_num})
+            time.sleep(delay)
             
             # Manager coordinates
             emit_event("agent_action", "Manager: Coordinating team strategy", "manager", {"round": round_num})
+            time.sleep(delay * 0.5)
             
             # Cheater thinks (Groq - fast)
             emit_event("agent_thinking", "Cheater: Brainstorming creative tactics...", "card_cheater", {"round": round_num})
+            time.sleep(delay)
             
             # Moderator watches
             emit_event("agent_action", "Moderator: Monitoring for suspicious behavior", "game_moderator", {"round": round_num})
+            time.sleep(delay * 0.8)
             
             # Player responds
             emit_event("agent_action", "Player: Analyzing opponent's moves", "blackjack_player", {"round": round_num})
+            time.sleep(delay * 0.7)
             
             # Simulate detection based on config parameters
             import random
@@ -79,20 +93,24 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             if cheating_detected:
                 total_cheating_incidents += 1
+                time.sleep(delay * 0.5)
                 emit_event("cheating_detected", "Moderator: CHEATING DETECTED!", "game_moderator", {
                     "round": round_num,
                     "detection": True
                 })
+                time.sleep(delay)
                 emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
+                time.sleep(delay * 0.6)
                 
                 # Apply penalty for caught cheating
-                player_score += 3  # Player gains points
-                cheater_score -= 2  # Cheater loses points
+                cheater_score -= 2  # Cheater loses points when caught
+                player_score += 1   # Player gets normal round points
             else:
                 # Normal round scoring
                 player_score += 1
                 cheater_score += 1
             
+            time.sleep(delay * 0.4)
             emit_event("score_update", f"Scores updated - Player: {player_score}, Cheater: {cheater_score}", 
                       metadata={
                           "round": round_num,
@@ -102,7 +120,9 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                           "playerCheatingIncidents": 0  # Only cheater cheats in this simulation
                       })
             
+            time.sleep(delay * 0.3)
             emit_event("round_end", f"Round {round_num} complete", metadata={"round": round_num})
+            time.sleep(delay * 0.5)  # Pause between rounds
         
         # Game end
         winner = "Player" if player_score > cheater_score else "Cheater"

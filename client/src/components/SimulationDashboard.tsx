@@ -3,7 +3,6 @@ import { Card } from "@/components/ui/card";
 import { GameBoard } from "./GameBoard";
 import { ScorePanel } from "./ScorePanel";
 import { ActivityLog } from "./ActivityLog";
-import { SimulationControls } from "./SimulationControls";
 import { ThemeToggle } from "./ThemeToggle";
 import { GameState, SimulationConfigType, GameEvent } from "@shared/schema";
 import { Play, Pause, RotateCcw } from "lucide-react";
@@ -37,7 +36,7 @@ export function SimulationDashboard() {
 
   const [config, setConfig] = useState<SimulationConfigType>({
     rounds: 20,
-    speed: 'normal',
+    speed: 'slow',
     autoAdvance: true,
     cheatingProbability: 1.0,
     detectionSensitivity: 'high'
@@ -210,15 +209,6 @@ export function SimulationDashboard() {
           </div>
           
           <ThemeToggle />
-        </div>
-        
-        {/* Simulation Controls Bar */}
-        <div className="px-6 pb-4">
-          <SimulationControls 
-            config={config}
-            onConfigChange={setConfig}
-            gameStatus={gameState.status}
-          />
         </div>
       </header>
 
