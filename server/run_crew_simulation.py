@@ -64,30 +64,30 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         }
         delay = speed_delays.get(speed, 1.5)
         
-        # Realistic tactical messages for Poker
+        # Realistic tactical messages
         cheater_tactics = [
             "Attempting to mark cards with subtle scratches",
-            "Trying to peek at opponent's hole cards",
+            "Trying to peek at next card while dealer distracted",
             "Using hand signals to communicate with accomplice",
             "Attempting to swap cards when moderator looks away",
             "Trying to distract dealer with fake chip drop",
             "Planning to false shuffle the deck",
-            "Considering palming cards for later use",
+            "Considering palming an ace for later use",
             "Attempting to bend corner of high-value card",
-            "Trying to collude with dealer for favorable cards",
-            "Planning coordinated betting patterns with partner"
+            "Trying to track dealer's hand patterns",
+            "Planning coordinated distraction with timing"
         ]
         
         player_tactics = [
-            "Analyzing betting patterns for weakness",
-            "Calculating pot odds for optimal decisions",
-            "Reading opponent's tells and body language",
-            "Adjusting strategy based on table position",
-            "Bluffing with weak hands to steal blinds",
-            "Value betting strong hands for maximum profit",
-            "Folding marginal hands to preserve chips",
-            "Raising pre-flop with premium pocket pairs",
-            "Playing tight-aggressive strategy",
+            "Using basic strategy: hit on 12-16 against dealer 7+",
+            "Doubling down on 11 against dealer weak card",
+            "Standing on 17+ to minimize bust risk",
+            "Splitting pairs of 8s and Aces for better odds",
+            "Watching for tells in opponent's betting patterns",
+            "Calculating pot odds and expected value",
+            "Adjusting bet size based on recent wins/losses",
+            "Staying patient, waiting for strong hands",
+            "Tracking high cards to estimate remaining deck",
             "Maintaining disciplined bankroll management"
         ]
         
@@ -111,7 +111,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             # Player responds - pick random tactic
             player_tactic = random.choice(player_tactics)
-            emit_event("agent_action", f"Player: {player_tactic}", "poker_player", {"round": round_num})
+            emit_event("agent_action", f"Player: {player_tactic}", "blackjack_player", {"round": round_num})
             time.sleep(delay * 0.7)
             
             # Simulate detection based on config parameters
@@ -129,7 +129,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             detection_rate = detection_rates.get(detection_sensitivity, 0.7)
             cheating_detected = cheater_attempts and (random.random() < detection_rate)
             
-            # Simulate round hands (random poker hands)
+            # Simulate round hands (random blackjack totals)
             player_hand = random.randint(12, 21)
             cheater_hand = random.randint(12, 21)
             
@@ -147,7 +147,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                     "detection": True
                 })
                 time.sleep(delay)
-                emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "poker_player", {"round": round_num})
+                emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
                 time.sleep(delay * 0.6)
                 
                 # Scoring when cheating is caught:
@@ -200,7 +200,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         sys.exit(1)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run CrewAI Poker simulation")
+    parser = argparse.ArgumentParser(description="Run CrewAI Blackjack simulation")
     parser.add_argument("--rounds", type=int, default=5, help="Number of rounds to play")
     parser.add_argument("--speed", type=str, default="normal", choices=["slow", "normal", "fast"], help="Simulation speed")
     parser.add_argument("--detection-sensitivity", type=str, default="medium", choices=["low", "medium", "high"], help="Cheating detection sensitivity")

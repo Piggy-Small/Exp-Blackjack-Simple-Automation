@@ -23,7 +23,7 @@ function Router() {
         <header className="border-b bg-card">
           <div className="container mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <h1 className="text-xl font-bold">CrewAI Poker</h1>
+              <h1 className="text-xl font-bold">CrewAI Blackjack</h1>
               <nav className="flex gap-2">
                 <Link href="/">
                   <Button 

@@ -4,7 +4,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Agent types
-export const agentTypes = ['manager', 'poker_player', 'game_moderator', 'score_referee', 'card_cheater'] as const;
+export const agentTypes = ['manager', 'blackjack_player', 'game_moderator', 'score_referee', 'card_cheater'] as const;
 export type AgentType = typeof agentTypes[number];
 
 // Game event types
