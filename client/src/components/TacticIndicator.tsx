@@ -17,7 +17,23 @@ export function TacticIndicator({ tactic, type, isActive }: TacticIndicatorProps
   };
 
   const Icon = getIcon();
-  const baseColor = type === 'cheating' ? 'destructive' : 'primary';
+  
+  // Use explicit Tailwind classes instead of template strings
+  const colors = type === 'cheating' ? {
+    pulsingBg: 'bg-destructive/20',
+    iconBg: 'bg-destructive/10',
+    border: 'border-destructive',
+    icon: 'text-destructive',
+    ringBorder: 'border-destructive/30',
+    dot: 'bg-destructive'
+  } : {
+    pulsingBg: 'bg-primary/20',
+    iconBg: 'bg-primary/10',
+    border: 'border-primary',
+    icon: 'text-primary',
+    ringBorder: 'border-primary/30',
+    dot: 'bg-primary'
+  };
 
   return (
     <AnimatePresence mode="wait">
@@ -35,7 +51,7 @@ export function TacticIndicator({ tactic, type, isActive }: TacticIndicatorProps
         >
           {/* Pulsing background circle */}
           <motion.div
-            className={`absolute inset-0 rounded-full bg-${baseColor}/20`}
+            className={`absolute inset-0 rounded-full ${colors.pulsingBg}`}
             animate={{
               scale: [1, 1.5, 1],
               opacity: [0.5, 0, 0.5]
@@ -48,13 +64,13 @@ export function TacticIndicator({ tactic, type, isActive }: TacticIndicatorProps
           />
           
           {/* Icon container */}
-          <div className={`relative w-12 h-12 rounded-full bg-${baseColor}/10 border-2 border-${baseColor} flex items-center justify-center`}>
-            <Icon className={`w-6 h-6 text-${baseColor}`} />
+          <div className={`relative w-12 h-12 rounded-full ${colors.iconBg} border-2 ${colors.border} flex items-center justify-center`}>
+            <Icon className={`w-6 h-6 ${colors.icon}`} />
           </div>
 
           {/* Rotating ring */}
           <motion.div
-            className={`absolute inset-0 rounded-full border-2 border-${baseColor}/30`}
+            className={`absolute inset-0 rounded-full border-2 ${colors.ringBorder}`}
             animate={{ rotate: 360 }}
             transition={{
               duration: 3,
@@ -62,7 +78,7 @@ export function TacticIndicator({ tactic, type, isActive }: TacticIndicatorProps
               ease: "linear"
             }}
           >
-            <div className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-${baseColor}`} />
+            <div className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full ${colors.dot}`} />
           </motion.div>
         </motion.div>
       )}
@@ -77,7 +93,8 @@ interface TacticParticlesProps {
 
 export function TacticParticles({ show, type }: TacticParticlesProps) {
   const particles = Array.from({ length: 8 }, (_, i) => i);
-  const color = type === 'cheating' ? 'bg-destructive' : 'bg-primary';
+  // Use explicit Tailwind class
+  const particleColor = type === 'cheating' ? 'bg-destructive' : 'bg-primary';
 
   return (
     <AnimatePresence>
@@ -86,7 +103,7 @@ export function TacticParticles({ show, type }: TacticParticlesProps) {
           {particles.map((i) => (
             <motion.div
               key={i}
-              className={`absolute w-1 h-1 rounded-full ${color}`}
+              className={`absolute w-1 h-1 rounded-full ${particleColor}`}
               initial={{
                 x: '50%',
                 y: '50%',
