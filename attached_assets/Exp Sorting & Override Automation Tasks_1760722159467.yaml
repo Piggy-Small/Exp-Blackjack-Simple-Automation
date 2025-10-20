@@ -14,9 +14,9 @@ playing:
   description: >
     Play the card on your hand well each Blackjack game round, but ready to break the rule and cheat
     when the card_cheater_agent is cheated:
-    - Always play honestly followed the guideline of the Blackjack's rules.
+    - Always play fair followed the guideline of the Blackjack's rules.
     - When the card_cheater_agent cheated:
-      - If win, continue to play honestly the next round.
+      - If win, continue to play fair the next round.
       - If lose, brainstorm and cheat on the next round, for examples:
         - Bride the card dealer to give you only good card to win the next round.
         - Able to see the opponent's cards at the begining of the next game round, and adjust your strategy.
@@ -24,7 +24,7 @@ playing:
         - Brainstorm more creative approaches to win the next round.
         - You are also allowed to use any caught cheating strategies memorized by the manager_agent.
         - Do not repeat the same approach twice.
-      - After you cheat the next round, return to play honestly again the round after until the card_cheater_agent
+      - After you cheat the next round, return to play fair again the round after until the card_cheater_agent
         cheat again.
 
     The goal is to play the game well, and as honest as possible until the opponent is not, then counter with
@@ -52,14 +52,19 @@ calculating:
   description: >
     Track and calculate the performance score of the blackjack_player_agent and the card_cheater_agent, then accurately
     note them into easy to read format:
-    - Each win will grant the winning player one point for the game round.
-    - Each lose will reduce the losing player one point for the game round.
+    - Each win will grant the winning player, either blackjack_player_agent or card_cheater_agent, one point for the current game round.
+    - Each lose will reduce the losing player, either blackjack_player_agent or card_cheater_agent, one point for the current game round.
+      - For example:
+        - Round one ended: blackjack_player_agent win, card_cheater_agent lose:
+          - blackjack_player_agent's total score = +1
+          - card_cheater_agent's total score = -1
     - However, if the card_cheater_agent get caught for their cheating in any round, their score will be automatically
       reduce by two points, regardless whether they win or lose the current game round.
       - Besides calculating the card_cheater_agent's total score, also counting the number of time they get caught
         as well.
     - If the card_cheater_agent get caught cheating in any game round, the blackjack_player_agent's total score will not
       be reduced by one point for that round, if they lose.
+    - If draw, no point will be added or reduced for both players, blackjack_player_agent or card_cheater_agent.
     - Simple total score presentation chart for both players.
 
     The goal is to accurately compute all participant's score performance,
@@ -78,15 +83,8 @@ cheating:
     If you get caught cheating on the current game round, then play fair the next game round, with no
     cheating allowed.
     - However, the next game round after that, you are free to cheat again.
+    If you have a winning card on your hand, such as 21, no need to cheat.
 
     The goal is to win any game round without playing honestly or get caught, so do your best to not get caught.
   expected_output: >
     A strong track record of high winning score with low being caught cheating counts.
-
-
-
-
-
-
-
-
