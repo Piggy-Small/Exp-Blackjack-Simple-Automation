@@ -182,9 +182,9 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
           )}
         </div>
 
-        <div className="relative p-8">
+        <div className="relative p-6 md:p-8">
           {/* Player vs Cheater Split View */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
             {/* Blackjack Player Side */}
             <motion.div 
               className="space-y-4"

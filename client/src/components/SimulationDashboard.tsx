@@ -197,7 +197,7 @@ export function SimulationDashboard() {
       <main className="flex-1 overflow-hidden">
         <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-6 p-6">
           {/* Center - Game Board (Expanded) */}
-          <div className="lg:col-span-9 overflow-y-auto">
+          <div className="lg:col-span-9 overflow-y-auto overflow-x-hidden">
             <GameBoard 
               currentRound={gameState.currentRound}
               status={gameState.status}

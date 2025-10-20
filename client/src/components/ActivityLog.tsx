@@ -30,9 +30,9 @@ export function ActivityLog({ events }: ActivityLogProps) {
       </div>
 
       <Card className="p-0" data-testid="activity-log">
-        <ScrollArea className="h-[400px]">
+        <ScrollArea className="h-[280px]">
           {events.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-[400px] text-center px-4">
+            <div className="flex flex-col items-center justify-center h-[280px] text-center px-4">
               <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
                 <Activity className="w-6 h-6 text-muted-foreground" />
               </div>
