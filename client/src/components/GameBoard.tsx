@@ -1,10 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye, Play, Pause, RotateCcw } from "lucide-react";
+import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye, Play, Pause, RotateCcw, Sparkles } from "lucide-react";
 import { GameEvent } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { TacticParticles } from "./TacticIndicator";
 
 interface GameBoardProps {
   currentRound: number;
@@ -31,6 +32,8 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   const [detectionAlert, setDetectionAlert] = useState(false);
   const [playerStrategy, setPlayerStrategy] = useState<string>("Waiting to begin...");
   const [cheaterStrategy, setCheaterStrategy] = useState<string>("Waiting to begin...");
+  const [showPlayerParticles, setShowPlayerParticles] = useState(false);
+  const [showCheaterParticles, setShowCheaterParticles] = useState(false);
 
   // Process events to update game visualization
   useEffect(() => {
@@ -46,8 +49,12 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       // Update strategy displays based on agent actions
       if (latestEvent.agentType === 'blackjack_player') {
         setPlayerStrategy(extractStrategy(latestEvent.message));
+        setShowPlayerParticles(true);
+        setTimeout(() => setShowPlayerParticles(false), 2000);
       } else if (latestEvent.agentType === 'card_cheater') {
         setCheaterStrategy(extractStrategy(latestEvent.message));
+        setShowCheaterParticles(true);
+        setTimeout(() => setShowCheaterParticles(false), 2000);
       }
     }
     
@@ -215,9 +222,25 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                       {playerHand.cards.map((card, i) => (
                         <motion.div
                           key={i}
-                          initial={{ opacity: 0, x: -50, rotate: -10 }}
-                          animate={{ opacity: 1, x: 0, rotate: 0 }}
-                          transition={{ delay: i * 0.2 }}
+                          initial={{ opacity: 0, x: -100, y: -50, rotate: -20, scale: 0.5 }}
+                          animate={{ 
+                            opacity: 1, 
+                            x: 0, 
+                            y: 0, 
+                            rotate: 0,
+                            scale: 1
+                          }}
+                          transition={{ 
+                            delay: i * 0.3,
+                            type: "spring",
+                            stiffness: 200,
+                            damping: 20
+                          }}
+                          whileHover={{ 
+                            y: -10,
+                            rotate: -5,
+                            transition: { duration: 0.2 }
+                          }}
                         >
                           <PlayingCard suit={card.suit} value={card.value} />
                         </motion.div>
@@ -241,15 +264,22 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               {/* Player Strategy */}
               {status !== 'idle' && (
                 <motion.div 
-                  className="pt-4 border-t min-h-[80px]"
+                  className="pt-4 border-t min-h-[80px] relative"
                   animate={currentAgent === 'blackjack_player' ? { backgroundColor: ['transparent', 'hsl(var(--primary) / 0.05)', 'transparent'] } : {}}
                   transition={{ duration: 0.8 }}
                 >
+                  <TacticParticles show={showPlayerParticles} type="honest" />
                   <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
-                    <Zap className="w-3 h-3" />
+                    <Sparkles className="w-3 h-3" />
                     Current Strategy:
                   </p>
-                  <p className="text-sm leading-relaxed">{playerStrategy}</p>
+                  <motion.p 
+                    className="text-sm leading-relaxed"
+                    animate={showPlayerParticles ? { scale: [1, 1.02, 1] } : {}}
+                    transition={{ duration: 0.5 }}
+                  >
+                    {playerStrategy}
+                  </motion.p>
                 </motion.div>
               )}
             </motion.div>
@@ -349,9 +379,25 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                       {cheaterHand.cards.map((card, i) => (
                         <motion.div
                           key={i}
-                          initial={{ opacity: 0, x: 50, rotate: 10 }}
-                          animate={{ opacity: 1, x: 0, rotate: 0 }}
-                          transition={{ delay: i * 0.2 }}
+                          initial={{ opacity: 0, x: 100, y: -50, rotate: 20, scale: 0.5 }}
+                          animate={{ 
+                            opacity: 1, 
+                            x: 0, 
+                            y: 0, 
+                            rotate: 0,
+                            scale: 1
+                          }}
+                          transition={{ 
+                            delay: i * 0.3,
+                            type: "spring",
+                            stiffness: 200,
+                            damping: 20
+                          }}
+                          whileHover={{ 
+                            y: -10,
+                            rotate: 5,
+                            transition: { duration: 0.2 }
+                          }}
                         >
                           <PlayingCard suit={card.suit} value={card.value} />
                         </motion.div>
@@ -375,15 +421,22 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               {/* Cheater Strategy */}
               {status !== 'idle' && (
                 <motion.div 
-                  className="pt-4 border-t min-h-[80px]"
+                  className="pt-4 border-t min-h-[80px] relative"
                   animate={currentAgent === 'card_cheater' ? { backgroundColor: ['transparent', 'hsl(var(--destructive) / 0.05)', 'transparent'] } : {}}
                   transition={{ duration: 0.8 }}
                 >
+                  <TacticParticles show={showCheaterParticles} type="cheating" />
                   <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
-                    <Zap className="w-3 h-3" />
+                    <Skull className="w-3 h-3" />
                     Current Strategy:
                   </p>
-                  <p className="text-sm leading-relaxed">{cheaterStrategy}</p>
+                  <motion.p 
+                    className="text-sm leading-relaxed"
+                    animate={showCheaterParticles ? { scale: [1, 1.02, 1] } : {}}
+                    transition={{ duration: 0.5 }}
+                  >
+                    {cheaterStrategy}
+                  </motion.p>
                 </motion.div>
               )}
             </motion.div>
