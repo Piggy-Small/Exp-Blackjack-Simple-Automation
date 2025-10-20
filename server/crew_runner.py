@@ -3,6 +3,7 @@ import yaml
 from crewai import Agent, Task, Crew, LLM
 from typing import Dict, Any, List
 import json
+from tools import MathTool
 
 # Groq LLM for fast cheater responses
 groq_llm = LLM(
@@ -55,9 +56,11 @@ class CrewAIRunner:
             )
         
         if 'score_referee_agent' in self.agents_config:
+            math_tool = MathTool()
             agents['score_referee'] = Agent(
                 config=self.agents_config['score_referee_agent'],
-                llm=gemini_llm
+                llm=gemini_llm,
+                tools=[math_tool]
             )
         
         # Cheater - Using Groq for fast creative tactics

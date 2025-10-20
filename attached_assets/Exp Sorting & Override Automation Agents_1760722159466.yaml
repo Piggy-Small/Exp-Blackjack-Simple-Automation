@@ -59,6 +59,7 @@ score_referee_agent:
     score after each round.
   allow_delegation: false
   verbose: true
+  tools: ['MathTool'] # Math calculator for accurate score tracking and calculations
 
 card_cheater_agent:
   role: >
