@@ -129,7 +129,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             detection_rate = detection_rates.get(detection_sensitivity, 0.7)
             cheating_detected = cheater_attempts and (random.random() < detection_rate)
             
-            # Simulate round hands (random blackjack totals)
+            # Simulate round hands (random poker hands)
             player_hand = random.randint(12, 21)
             cheater_hand = random.randint(12, 21)
             
@@ -147,7 +147,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                     "detection": True
                 })
                 time.sleep(delay)
-                emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
+                emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "poker_player", {"round": round_num})
                 time.sleep(delay * 0.6)
                 
                 # Scoring when cheating is caught:
@@ -200,7 +200,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         sys.exit(1)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run CrewAI Blackjack simulation")
+    parser = argparse.ArgumentParser(description="Run CrewAI Poker simulation")
     parser.add_argument("--rounds", type=int, default=5, help="Number of rounds to play")
     parser.add_argument("--speed", type=str, default="normal", choices=["slow", "normal", "fast"], help="Simulation speed")
     parser.add_argument("--detection-sensitivity", type=str, default="medium", choices=["low", "medium", "high"], help="Cheating detection sensitivity")
