@@ -67,6 +67,10 @@ calculating:
       - If the card_cheater_agent get caught cheating in any game round, the blackjack_player_agent's total score will
       be added by one point for that round, if they win.
     - If draw, no point will be added or reduced for both players, blackjack_player_agent or card_cheater_agent.
+    - For example:
+      - Round one ended: blackjack_player_agent draw, card_cheater_agent draw:
+        - blackjack_player_agent's total score = no +1 or -1
+        - card_cheater_agent's total score = no +1 or -1
     - Simple total score presentation chart for both players.
 
     The goal is to accurately compute all participant's score performance,
