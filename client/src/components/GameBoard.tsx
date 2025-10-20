@@ -20,12 +20,12 @@ interface GameBoardProps {
 
 interface PlayerHand {
   cards: Array<{ suit: 'spade' | 'heart' | 'diamond' | 'club'; value: string }>;
-  total: number;
+  handRank?: string; // Poker hand ranking (e.g., "Pair", "Flush", etc.)
 }
 
 export function GameBoard({ currentRound, status, events, onStart, onPause, onReset, isStarting, isPausing, isResetting }: GameBoardProps) {
-  const [playerHand, setPlayerHand] = useState<PlayerHand>({ cards: [], total: 0 });
-  const [cheaterHand, setCheaterHand] = useState<PlayerHand>({ cards: [], total: 0 });
+  const [playerHand, setPlayerHand] = useState<PlayerHand>({ cards: [] });
+  const [cheaterHand, setCheaterHand] = useState<PlayerHand>({ cards: [] });
   const [currentAction, setCurrentAction] = useState<string>("");
   const [currentAgent, setCurrentAgent] = useState<string>("");
   const [detectionAlert, setDetectionAlert] = useState(false);
@@ -44,7 +44,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       setCurrentAgent(latestEvent.agentType || '');
       
       // Update strategy displays based on agent actions
-      if (latestEvent.agentType === 'blackjack_player') {
+      if (latestEvent.agentType === 'poker_player') {
         setPlayerStrategy(extractStrategy(latestEvent.message));
       } else if (latestEvent.agentType === 'card_cheater') {
         setCheaterStrategy(extractStrategy(latestEvent.message));
@@ -82,7 +82,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   };
 
   const dealNewHands = () => {
-    // Generate random cards for visual representation
+    // Generate random 5-card poker hands for visual representation
     const suits: Array<'spade' | 'heart' | 'diamond' | 'club'> = ['spade', 'heart', 'diamond', 'club'];
     const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     
@@ -91,23 +91,27 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       value: values[Math.floor(Math.random() * values.length)]
     });
     
-    const playerCards = [randomCard(), randomCard()];
-    const cheaterCards = [randomCard(), randomCard()];
+    // Deal 5 cards for each player (standard poker hand)
+    const playerCards = Array.from({ length: 5 }, () => randomCard());
+    const cheaterCards = Array.from({ length: 5 }, () => randomCard());
+    
+    // Possible poker hand rankings
+    const handRankings = ['High Card', 'Pair', 'Two Pair', 'Three of a Kind', 'Straight', 'Flush', 'Full House', 'Four of a Kind', 'Straight Flush'];
     
     setPlayerHand({ 
-      cards: playerCards, 
-      total: Math.floor(Math.random() * 10) + 12 // Random total between 12-21
+      cards: playerCards,
+      handRank: handRankings[Math.floor(Math.random() * handRankings.length)]
     });
     setCheaterHand({ 
-      cards: cheaterCards, 
-      total: Math.floor(Math.random() * 10) + 12
+      cards: cheaterCards,
+      handRank: handRankings[Math.floor(Math.random() * handRankings.length)]
     });
   };
 
   const getAgentColor = (agentType: string) => {
     const colors: Record<string, string> = {
       manager: 'text-blue-500',
-      blackjack_player: 'text-primary',
+      poker_player: 'text-primary',
       game_moderator: 'text-amber-500',
       score_referee: 'text-purple-500',
       card_cheater: 'text-destructive'
@@ -118,7 +122,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   const getAgentIcon = (agentType: string) => {
     const icons: Record<string, any> = {
       manager: Users,
-      blackjack_player: Shield,
+      poker_player: Shield,
       game_moderator: Flag,
       score_referee: Scale,
       card_cheater: Skull
@@ -178,16 +182,16 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
         <div className="relative p-8">
           {/* Player vs Cheater Split View */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
-            {/* Blackjack Player Side */}
+            {/* Poker Player Side */}
             <motion.div 
               className="space-y-4"
-              animate={status === 'running' && currentAgent === 'blackjack_player' ? { scale: [1, 1.02, 1] } : {}}
+              animate={status === 'running' && currentAgent === 'poker_player' ? { scale: [1, 1.02, 1] } : {}}
               transition={{ duration: 0.5 }}
             >
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center relative">
                   <Shield className="w-7 h-7 text-primary" />
-                  {status === 'running' && currentAgent === 'blackjack_player' && (
+                  {status === 'running' && currentAgent === 'poker_player' && (
                     <motion.div
                       className="absolute inset-0 rounded-lg border-2 border-primary"
                       animate={{ opacity: [0.5, 1, 0.5] }}
@@ -196,7 +200,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                   )}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-xl font-[Outfit]">Honest Player</h3>
+                  <h3 className="font-semibold text-xl font-[Outfit]">Poker Player</h3>
                   <p className="text-xs text-muted-foreground">Professional Strategy</p>
                 </div>
               </div>
@@ -222,14 +226,14 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                           <PlayingCard suit={card.suit} value={card.value} />
                         </motion.div>
                       ))}
-                      {playerHand.total > 0 && (
+                      {playerHand.handRank && (
                         <motion.div
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           className="flex items-center ml-2"
                         >
-                          <Badge variant="outline" className="text-lg font-mono">
-                            = {playerHand.total}
+                          <Badge variant="outline" className="text-sm font-mono">
+                            {playerHand.handRank}
                           </Badge>
                         </motion.div>
                       )}
@@ -242,7 +246,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               {status !== 'idle' && (
                 <motion.div 
                   className="pt-4 border-t min-h-[80px]"
-                  animate={currentAgent === 'blackjack_player' ? { backgroundColor: ['transparent', 'hsl(var(--primary) / 0.05)', 'transparent'] } : {}}
+                  animate={currentAgent === 'poker_player' ? { backgroundColor: ['transparent', 'hsl(var(--primary) / 0.05)', 'transparent'] } : {}}
                   transition={{ duration: 0.8 }}
                 >
                   <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
@@ -356,14 +360,14 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                           <PlayingCard suit={card.suit} value={card.value} />
                         </motion.div>
                       ))}
-                      {cheaterHand.total > 0 && (
+                      {cheaterHand.handRank && (
                         <motion.div
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           className="flex items-center ml-2"
                         >
-                          <Badge variant="outline" className="text-lg font-mono">
-                            = {cheaterHand.total}
+                          <Badge variant="outline" className="text-sm font-mono">
+                            {cheaterHand.handRank}
                           </Badge>
                         </motion.div>
                       )}

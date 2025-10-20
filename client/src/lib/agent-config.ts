@@ -10,11 +10,11 @@ export const agentConfig: Record<AgentType, AgentInfo> = {
     color: 'hsl(210 100% 60%)', // Blue
     icon: 'Users'
   },
-  blackjack_player: {
-    type: 'blackjack_player',
-    role: 'Blackjack Player',
+  poker_player: {
+    type: 'poker_player',
+    role: 'Poker Player',
     goal: 'Play honestly but counter the cheater when detected, adapting strategy based on moderator intel',
-    backstory: 'A professional Blackjack player known for good luck and intelligent play, willing to bend rules when opponents cheat',
+    backstory: 'A professional Poker player known for good luck and intelligent play, willing to bend rules when opponents cheat',
     color: 'hsl(142 76% 45%)', // Green
     icon: 'Spade'
   },
@@ -47,7 +47,7 @@ export const agentConfig: Record<AgentType, AgentInfo> = {
 export const getAgentIcon = (type: AgentType) => {
   const iconMap = {
     manager: Users,
-    blackjack_player: Spade,
+    poker_player: Spade,
     game_moderator: Flag,
     score_referee: Scale,
     card_cheater: Skull

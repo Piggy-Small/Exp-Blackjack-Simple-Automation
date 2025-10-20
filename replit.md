@@ -1,7 +1,7 @@
-# CrewAI Blackjack Simulation Dashboard
+# CrewAI Poker Simulation Dashboard
 
 ## Overview
-A sophisticated web application that runs and visualizes a CrewAI multi-agent Blackjack simulation. The system features strategic gameplay between an honest player and a card cheater, with a manager orchestrating the team, a moderator detecting cheating, and a referee tracking scores.
+A sophisticated web application that runs and visualizes a CrewAI multi-agent Poker simulation. The system features strategic gameplay between an honest player and a card cheater, with a manager orchestrating the team, a moderator detecting cheating, and a referee tracking scores.
 
 ## Project Status
 - **Current Phase**: Phase 4 - Real AI Integration Complete ✅
@@ -22,7 +22,7 @@ A sophisticated web application that runs and visualizes a CrewAI multi-agent Bl
   - `ThemeToggle`: Dark/light mode switcher
 
 ### Backend (Express.js + TypeScript)
-- **Simulation Engine**: Multi-agent Blackjack simulation with real-time event streaming
+- **Simulation Engine**: Multi-agent Poker simulation with real-time event streaming
 - **WebSocket Server**: Real-time event broadcasting to all connected clients
 - **API Endpoints**:
   - `POST /api/simulation/start` - Start new simulation (runs asynchronously)
@@ -41,7 +41,7 @@ The simulation uses 5 specialized agents:
    - Role: Chief Project Orchestrator
    - Coordinates team, memorizes cheating patterns, updates teammates
 
-2. **Blackjack Player** (Green)
+2. **Poker Player** (Green)
    - Role: Honest Player
    - Plays fairly but counters when opponent cheats
 
