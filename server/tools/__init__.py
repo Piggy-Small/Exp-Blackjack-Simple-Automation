@@ -1,3 +1,3 @@
-from .math_tool import MathTool
+from .math_tool import math_calculator
 
-__all__ = ['MathTool']
+__all__ = ['math_calculator']
