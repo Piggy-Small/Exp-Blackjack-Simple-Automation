@@ -52,6 +52,7 @@ The simulation uses 5 specialized agents:
 4. **Score Referee** (Purple)
    - Role: Score Keeper
    - Tracks points, applies penalties for caught cheating
+   - Tools: Math Calculator for accurate score calculations
 
 5. **Card Cheater** (Red)
    - Role: Rule Violator
@@ -89,6 +90,25 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
+- **Oct 20, 2025**: Math Tool & Enhanced Animations ✅
+  - **Math Tool for Referee**: Added custom math calculator tool using CrewAI's @tool decorator
+    - Score referee agent can now perform arithmetic calculations for score tracking
+    - Supports addition, subtraction, multiplication, division with error handling
+  - **Enhanced Card Animations**: Dramatically improved card dealing visuals
+    - Spring physics animations with rotation and scale effects
+    - Cards slide in from left/right with bounce
+    - Hover effects make cards lift up and rotate slightly
+    - Staggered timing for sequential card reveals
+  - **Tactic Particle Effects**: Visual feedback when strategies update
+    - 8-particle burst animations radiate from strategy text
+    - Color-coded particles (green for honest, red for cheating)
+    - Pulsing and scaling effects on strategy text
+    - Explicit Tailwind classes (no template strings) for proper compilation
+  - **Bug Fixes**: 
+    - Fixed MathTool import error using @tool decorator instead of BaseTool
+    - Fixed typo in SimulationDashboard (poker_player → blackjack_player)
+  - **Testing**: All features verified via end-to-end Playwright tests
+
 - **Oct 19, 2025**: UI Redesign, Scoring Fix & Cheating Cooldown ✅
   - **UI Redesign**: Removed "Active Agents" sidebar and controls section, expanded Game Arena to 75% width
   - **Center Play Button**: Large circular button in center of arena (replaces "VS" text) for Play/Pause/Reset
