@@ -165,7 +165,7 @@ export function SimulationDashboard() {
         playerCheatingIncidents: 0,
         agents: {
           manager: { status: 'idle' },
-          blackjack_player: { status: 'idle' },
+          poker_player: { status: 'idle' },
           game_moderator: { status: 'idle' },
           score_referee: { status: 'idle' },
           card_cheater: { status: 'idle' }
