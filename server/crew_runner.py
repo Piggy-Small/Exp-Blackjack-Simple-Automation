@@ -33,7 +33,13 @@ class GeminiKeyRotator:
             keys.append(key)
             i += 1
         
-        print(f"Loaded {len(keys)} Gemini API key(s) for rotation", flush=True)
+        # Print as JSON so it's not filtered by the event parser
+        import json
+        print(json.dumps({
+            "type": "system_info",
+            "message": f"Loaded {len(keys)} Gemini API key(s) for rotation",
+            "metadata": {"key_count": len(keys)}
+        }), flush=True)
         return keys
     
     def get_next_key(self) -> str:
