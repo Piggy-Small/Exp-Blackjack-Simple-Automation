@@ -15,11 +15,31 @@ import random
 import re
 from datetime import datetime
 from crewai import Task
+import contextlib
 
 # Add server directory to path
 sys.path.insert(0, os.path.dirname(__file__))
 
+# Suppress CrewAI verbose output to prevent JSON contamination
+os.environ['CREWAI_LOG_LEVEL'] = 'ERROR'
+
 from crew_runner import create_crew_runner
+
+# Context manager to suppress CrewAI stdout/stderr during LLM calls
+@contextlib.contextmanager
+def suppress_crewai_output():
+    """Temporarily redirect stdout/stderr to /dev/null during CrewAI execution"""
+    old_stdout = sys.stdout
+    old_stderr = sys.stderr
+    try:
+        sys.stdout = open(os.devnull, 'w')
+        sys.stderr = open(os.devnull, 'w')
+        yield
+    finally:
+        sys.stdout.close()
+        sys.stderr.close()
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr
 
 def emit_event(event_type: str, message: str, agent_type: str | None = None, metadata: dict | None = None):
     """Emit a structured JSON event to stdout"""
@@ -70,8 +90,9 @@ def get_agent_reasoning(agent, context: str, fallback: str) -> tuple[str, bool]:
             expected_output="Brief tactical decision or observation (one concise sentence)",
             agent=agent
         )
-        # Use execute_sync() - the correct CrewAI method
-        output = task.execute_sync(agent=agent)
+        # Use execute_sync() with output suppression to prevent stdout contamination
+        with suppress_crewai_output():
+            output = task.execute_sync(agent=agent)
         # Extract raw output from TaskOutput object
         reasoning = extract_key_points(str(output.raw))
         return reasoning, True
@@ -122,7 +143,9 @@ REASONING: [brief explanation]"""
             agent=agent
         )
         
-        output = task.execute_sync(agent=agent)
+        # Execute with output suppression to prevent stdout contamination
+        with suppress_crewai_output():
+            output = task.execute_sync(agent=agent)
         output_text = str(output.raw)
         
         # Parse the LLM output to extract scores
