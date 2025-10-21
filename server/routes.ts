@@ -50,6 +50,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const lines = data.toString().split('\n').filter((line: string) => line.trim());
         
         for (const line of lines) {
+          // Skip non-JSON lines (CrewAI rich output can leak through)
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('{')) {
+            // This is not JSON - skip it (likely CrewAI formatting)
+            continue;
+          }
+          
           try {
             const event = JSON.parse(line);
             
@@ -96,8 +103,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               });
             }
 
-          } catch (error) {
-            console.error('Error parsing Python event:', line, error);
+          } catch (error: any) {
+            // Only log parse errors for lines that look like they should be JSON
+            if (trimmed.startsWith('{')) {
+              console.error('Error parsing Python JSON event:', line.substring(0, 100) + '...');
+              console.error('Parse error:', error.message);
+            }
           }
         }
       });
