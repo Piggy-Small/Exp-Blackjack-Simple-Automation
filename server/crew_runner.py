@@ -4,17 +4,62 @@ from crewai import Agent, Task, Crew, LLM
 from typing import Dict, Any, List
 import json
 from tools import math_calculator
+import itertools
+
+# Gemini API Key Rotation System
+class GeminiKeyRotator:
+    """Rotates through multiple Gemini API keys to distribute load and avoid rate limits"""
+    
+    def __init__(self):
+        self.keys = self._load_keys()
+        self.key_cycle = itertools.cycle(self.keys) if self.keys else None
+        self.current_key = None
+        
+    def _load_keys(self) -> List[str]:
+        """Load all GEMINI_API_KEY_* environment variables"""
+        keys = []
+        
+        # First check for primary key
+        primary_key = os.environ.get("GEMINI_API_KEY")
+        if primary_key:
+            keys.append(primary_key)
+        
+        # Then check for numbered keys (GEMINI_API_KEY_1, GEMINI_API_KEY_2, etc.)
+        i = 1
+        while True:
+            key = os.environ.get(f"GEMINI_API_KEY_{i}")
+            if not key:
+                break
+            keys.append(key)
+            i += 1
+        
+        print(f"Loaded {len(keys)} Gemini API key(s) for rotation", flush=True)
+        return keys
+    
+    def get_next_key(self) -> str:
+        """Get the next API key in rotation"""
+        if not self.key_cycle:
+            raise ValueError("No Gemini API keys configured")
+        self.current_key = next(self.key_cycle)
+        return self.current_key
+    
+    def create_llm(self) -> LLM:
+        """Create a new LLM instance with the next rotated key"""
+        return LLM(
+            model="gemini/gemini-2.0-flash-exp",
+            api_key=self.get_next_key()
+        )
+
+# Initialize key rotator
+gemini_rotator = GeminiKeyRotator()
+
+# Create initial Gemini LLM with first key
+gemini_llm = gemini_rotator.create_llm() if gemini_rotator.keys else None
 
 # Groq LLM for fast cheater responses
 groq_llm = LLM(
     model="groq/llama-3.3-70b-versatile",
     api_key=os.environ.get("GROQ_API_KEY")
-)
-
-# Gemini LLM for strategic honest team coordination
-gemini_llm = LLM(
-    model="gemini/gemini-2.0-flash-exp",
-    api_key=os.environ.get("GEMINI_API_KEY")
 )
 
 # OpenAI LLM for precise mathematical calculations (Score Referee)
@@ -171,3 +216,21 @@ def create_crew_runner():
                               'Exp Sorting & Override Automation Tasks_1760722159467.yaml')
     
     return CrewAIRunner(agents_path, tasks_path)
+
+def rotate_gemini_key_and_recreate_agents(runner: CrewAIRunner) -> bool:
+    """
+    Rotate to the next Gemini API key and recreate agents with the new key.
+    Returns True if rotation was successful, False if no more keys available.
+    """
+    global gemini_llm
+    
+    if not gemini_rotator.keys or len(gemini_rotator.keys) == 1:
+        return False  # No rotation possible
+    
+    # Rotate to next key
+    gemini_llm = gemini_rotator.create_llm()
+    print(f"✓ Rotated to next Gemini API key", flush=True)
+    
+    # Recreate agents with new LLM
+    runner.create_agents()
+    return True

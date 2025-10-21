@@ -29,7 +29,7 @@ os.environ['TERM'] = 'dumb'
 os.environ['NO_COLOR'] = '1'
 os.environ['PYTHONUNBUFFERED'] = '1'
 
-from crew_runner import create_crew_runner
+from crew_runner import create_crew_runner, rotate_gemini_key_and_recreate_agents
 from blackjack_flow import create_round_flow
 
 # Context manager to suppress CrewAI stdout/stderr during LLM calls
@@ -198,31 +198,80 @@ Current Scores: You {cheater_score}, Opponent {player_score}
                 
                 # Check if it's a rate limit error
                 if "RateLimitError" in error_msg or "429" in error_msg or "quota" in error_msg.lower():
-                    emit_event("agent_error", "API rate limit reached. Using fallback responses.", metadata={
-                        "error": "Rate limit exceeded",
-                        "round": round_num
-                    })
-                    # Fallback responses when LLM is unavailable
-                    manager_analysis = "Monitoring game flow and team coordination"
-                    moderator_findings = "Watching for suspicious behavior"
-                    player_strategy = "Using basic blackjack strategy"
-                    referee_reasoning = "Calculating scores manually"
-                    cheating_detected = cheater_attempts and (random.random() < detection_rates.get(detection_sensitivity, 0.7))
-                    
-                    # Manual score calculation (fallback)
-                    new_player_score = player_score
-                    new_cheater_score = cheater_score
-                    if cheating_detected:
-                        new_cheater_score -= 2
-                        if player_hand > cheater_hand:
-                            new_player_score += 1
+                    # Try rotating to next Gemini API key
+                    if rotate_gemini_key_and_recreate_agents(runner):
+                        emit_event("agent_action", "Gemini rate limit hit - rotating to next API key...", "manager", {"round": round_num})
+                        time.sleep(delay * 0.3)
+                        
+                        # Retry Flow execution with rotated key
+                        try:
+                            flow = create_round_flow(agents, round_data)
+                            with suppress_crewai_output():
+                                result = flow.kickoff()
+                            
+                            # Extract results from Flow state
+                            manager_analysis = flow.state.manager_analysis
+                            moderator_findings = flow.state.moderator_findings
+                            cheating_detected = flow.state.cheating_detected
+                            player_strategy = flow.state.player_strategy
+                            referee_reasoning = flow.state.referee_reasoning
+                            new_player_score = flow.state.new_player_score
+                            new_cheater_score = flow.state.new_cheater_score
+                            
+                            emit_event("agent_action", "Successfully switched to backup API key!", "manager", {"round": round_num})
+                            
+                        except Exception as retry_error:
+                            # If retry also fails, use fallback
+                            emit_event("agent_error", "All API keys rate limited. Using fallback responses.", metadata={
+                                "error": "All keys exhausted",
+                                "round": round_num
+                            })
+                            manager_analysis = "Monitoring game flow and team coordination"
+                            moderator_findings = "Watching for suspicious behavior"
+                            player_strategy = "Using basic blackjack strategy"
+                            referee_reasoning = "Calculating scores manually"
+                            cheating_detected = cheater_attempts and (random.random() < detection_rates.get(detection_sensitivity, 0.7))
+                            
+                            # Manual score calculation
+                            new_player_score = player_score
+                            new_cheater_score = cheater_score
+                            if cheating_detected:
+                                new_cheater_score -= 2
+                                if player_hand > cheater_hand:
+                                    new_player_score += 1
+                            else:
+                                if player_hand > cheater_hand:
+                                    new_player_score += 1
+                                    new_cheater_score -= 1
+                                elif cheater_hand > player_hand:
+                                    new_cheater_score += 1
+                                    new_player_score -= 1
                     else:
-                        if player_hand > cheater_hand:
-                            new_player_score += 1
-                            new_cheater_score -= 1
-                        elif cheater_hand > player_hand:
-                            new_cheater_score += 1
-                            new_player_score -= 1
+                        # No rotation available, use fallback
+                        emit_event("agent_error", "API rate limit reached. Using fallback responses.", metadata={
+                            "error": "Rate limit exceeded (no backup keys)",
+                            "round": round_num
+                        })
+                        manager_analysis = "Monitoring game flow and team coordination"
+                        moderator_findings = "Watching for suspicious behavior"
+                        player_strategy = "Using basic blackjack strategy"
+                        referee_reasoning = "Calculating scores manually"
+                        cheating_detected = cheater_attempts and (random.random() < detection_rates.get(detection_sensitivity, 0.7))
+                        
+                        # Manual score calculation
+                        new_player_score = player_score
+                        new_cheater_score = cheater_score
+                        if cheating_detected:
+                            new_cheater_score -= 2
+                            if player_hand > cheater_hand:
+                                new_player_score += 1
+                        else:
+                            if player_hand > cheater_hand:
+                                new_player_score += 1
+                                new_cheater_score -= 1
+                            elif cheater_hand > player_hand:
+                                new_cheater_score += 1
+                                new_player_score -= 1
                 else:
                     # Other errors - re-raise
                     raise
