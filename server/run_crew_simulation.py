@@ -22,7 +22,6 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 # Suppress CrewAI verbose output to prevent JSON contamination
 os.environ['CREWAI_LOG_LEVEL'] = 'ERROR'
-os.environ["OPENAI_MODEL_NAME"] = 'gpt-40-mini'
 
 from crew_runner import create_crew_runner
 
