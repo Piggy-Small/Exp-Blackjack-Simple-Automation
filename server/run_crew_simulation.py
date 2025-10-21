@@ -70,8 +70,10 @@ def get_agent_reasoning(agent, context: str, fallback: str) -> str:
             expected_output="Brief tactical decision or observation (one concise sentence)",
             agent=agent
         )
-        output = task.execute()
-        reasoning = extract_key_points(str(output))
+        # Use execute_sync() - the correct CrewAI method
+        output = task.execute_sync(agent=agent)
+        # Extract raw output from TaskOutput object
+        reasoning = extract_key_points(str(output.raw))
         return reasoning, True
     except Exception as e:
         emit_event("agent_error", f"LLM call failed: {str(e)[:50]}", metadata={"error": str(e)})
