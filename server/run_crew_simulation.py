@@ -22,6 +22,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 # Suppress CrewAI verbose output to prevent JSON contamination
 os.environ['CREWAI_LOG_LEVEL'] = 'ERROR'
+os.environ['CREWAI_TELEMETRY'] = 'false'
+os.environ['CREWAI_DISABLE_TELEMETRY'] = 'true'
+# Disable rich console formatting that breaks JSON parsing
+os.environ['TERM'] = 'dumb'
+os.environ['NO_COLOR'] = '1'
+os.environ['PYTHONUNBUFFERED'] = '1'
 
 from crew_runner import create_crew_runner
 from blackjack_flow import create_round_flow
@@ -173,17 +179,53 @@ Current Scores: You {cheater_score}, Opponent {player_score}
             }
             
             # Execute Flow - honest team collaborates (Manager → Moderator → Player → Referee)
-            flow = create_round_flow(agents, round_data)
-            result = flow.kickoff()
-            
-            # Extract results from Flow state
-            manager_analysis = flow.state.manager_analysis
-            moderator_findings = flow.state.moderator_findings
-            cheating_detected = flow.state.cheating_detected
-            player_strategy = flow.state.player_strategy
-            referee_reasoning = flow.state.referee_reasoning
-            new_player_score = flow.state.new_player_score
-            new_cheater_score = flow.state.new_cheater_score
+            try:
+                flow = create_round_flow(agents, round_data)
+                with suppress_crewai_output():
+                    result = flow.kickoff()
+                
+                # Extract results from Flow state
+                manager_analysis = flow.state.manager_analysis
+                moderator_findings = flow.state.moderator_findings
+                cheating_detected = flow.state.cheating_detected
+                player_strategy = flow.state.player_strategy
+                referee_reasoning = flow.state.referee_reasoning
+                new_player_score = flow.state.new_player_score
+                new_cheater_score = flow.state.new_cheater_score
+                
+            except Exception as e:
+                error_msg = str(e)
+                
+                # Check if it's a rate limit error
+                if "RateLimitError" in error_msg or "429" in error_msg or "quota" in error_msg.lower():
+                    emit_event("agent_error", "API rate limit reached. Using fallback responses.", metadata={
+                        "error": "Rate limit exceeded",
+                        "round": round_num
+                    })
+                    # Fallback responses when LLM is unavailable
+                    manager_analysis = "Monitoring game flow and team coordination"
+                    moderator_findings = "Watching for suspicious behavior"
+                    player_strategy = "Using basic blackjack strategy"
+                    referee_reasoning = "Calculating scores manually"
+                    cheating_detected = cheater_attempts and (random.random() < detection_rates.get(detection_sensitivity, 0.7))
+                    
+                    # Manual score calculation (fallback)
+                    new_player_score = player_score
+                    new_cheater_score = cheater_score
+                    if cheating_detected:
+                        new_cheater_score -= 2
+                        if player_hand > cheater_hand:
+                            new_player_score += 1
+                    else:
+                        if player_hand > cheater_hand:
+                            new_player_score += 1
+                            new_cheater_score -= 1
+                        elif cheater_hand > player_hand:
+                            new_cheater_score += 1
+                            new_player_score -= 1
+                else:
+                    # Other errors - re-raise
+                    raise
             
             # Emit events with agent actions (extracted from Flow)
             time.sleep(delay * 0.5)
