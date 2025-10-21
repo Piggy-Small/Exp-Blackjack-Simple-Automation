@@ -69,27 +69,27 @@ export function ActivityLog({ events }: ActivityLogProps) {
 
                     {/* Event Content */}
                     <div className="flex-1 min-w-0 pt-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" className="text-xs">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <Badge variant="outline" className="text-xs shrink-0">
                           {config.label}
                         </Badge>
                         {event.roundNumber && (
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-muted-foreground shrink-0">
                             Round {event.roundNumber}
                           </span>
                         )}
                       </div>
                       
-                      <p className="text-sm text-foreground mb-1 line-clamp-3">
+                      <p className="text-sm text-foreground mb-1 line-clamp-3 break-words overflow-hidden">
                         {event.message}
                       </p>
                       
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-muted-foreground">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-mono text-muted-foreground shrink-0">
                           {format(new Date(event.timestamp), 'HH:mm:ss')}
                         </span>
                         {event.agentType && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs shrink-0">
                             {event.agentType.replace('_', ' ')}
                           </Badge>
                         )}
