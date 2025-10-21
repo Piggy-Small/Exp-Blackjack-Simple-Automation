@@ -59,7 +59,7 @@ def extract_key_points(llm_output: str, max_length: int = 100) -> str:
         return text[:max_length] + "..."
     return text if text else "Analyzing situation..."
 
-def get_agent_reasoning(agent, context: str, fallback: str) -> str:
+def get_agent_reasoning(agent, context: str, fallback: str) -> tuple[str, bool]:
     """
     Get LLM-generated reasoning from agent
     Returns: (reasoning_text, success_flag)
@@ -78,6 +78,93 @@ def get_agent_reasoning(agent, context: str, fallback: str) -> str:
     except Exception as e:
         emit_event("agent_error", f"LLM call failed: {str(e)[:50]}", metadata={"error": str(e)})
         return fallback, False
+
+def calculate_scores_with_referee(agent, player_hand: int, cheater_hand: int, 
+                                 cheating_detected: bool, current_player_score: int, 
+                                 current_cheater_score: int) -> tuple[int, int, str, bool]:
+    """
+    Use Score Referee agent with math_calculator tool to compute scores
+    Returns: (new_player_score, new_cheater_score, reasoning, llm_success)
+    """
+    try:
+        # Build scoring context with rules
+        context = f"""Calculate the score changes for this blackjack round:
+
+Game State:
+- Player's hand: {player_hand}
+- Cheater's hand: {cheater_hand}
+- Cheating detected: {"YES" if cheating_detected else "NO"}
+- Current Player score: {current_player_score}
+- Current Cheater score: {current_cheater_score}
+
+Scoring Rules:
+1. Normal round (no cheating detected):
+   - Winner: +1 point
+   - Loser: -1 point
+   - Tie: 0 points for both
+2. When cheating is detected:
+   - Cheater: -2 penalty (NO points even if they won the hand)
+   - Player: +1 if player won the hand, 0 if player lost or tied (protected from loss)
+
+Use your math_calculator tool to:
+1. Determine who won the hand (higher value wins, equal = tie)
+2. Apply the appropriate scoring rule
+3. Calculate new scores
+
+Provide your answer in this EXACT format:
+NEW_PLAYER_SCORE: [number]
+NEW_CHEATER_SCORE: [number]
+REASONING: [brief explanation]"""
+
+        task = Task(
+            description=context,
+            expected_output="Score calculations with NEW_PLAYER_SCORE, NEW_CHEATER_SCORE, and REASONING",
+            agent=agent
+        )
+        
+        output = task.execute_sync(agent=agent)
+        output_text = str(output.raw)
+        
+        # Parse the LLM output to extract scores
+        import re
+        player_match = re.search(r'NEW_PLAYER_SCORE:\s*(-?\d+)', output_text)
+        cheater_match = re.search(r'NEW_CHEATER_SCORE:\s*(-?\d+)', output_text)
+        reasoning_match = re.search(r'REASONING:\s*(.+?)(?:\n|$)', output_text, re.DOTALL)
+        
+        if player_match and cheater_match:
+            new_player_score = int(player_match.group(1))
+            new_cheater_score = int(cheater_match.group(1))
+            reasoning = reasoning_match.group(1).strip() if reasoning_match else "Score calculated"
+            return new_player_score, new_cheater_score, reasoning, True
+        else:
+            # Fallback: manual calculation if LLM output couldn't be parsed
+            raise ValueError("Could not parse LLM score output")
+            
+    except Exception as e:
+        emit_event("agent_error", f"Score calculation failed: {str(e)[:50]}", metadata={"error": str(e)})
+        
+        # Fallback to manual calculation
+        new_player = current_player_score
+        new_cheater = current_cheater_score
+        
+        if cheating_detected:
+            new_cheater -= 2
+            if player_hand > cheater_hand:
+                new_player += 1
+            reasoning = "Cheating detected! Cheater -2, Player protected"
+        else:
+            if player_hand > cheater_hand:
+                new_player += 1
+                new_cheater -= 1
+                reasoning = f"Player wins {player_hand} vs {cheater_hand}"
+            elif cheater_hand > player_hand:
+                new_player -= 1
+                new_cheater += 1
+                reasoning = f"Cheater wins {cheater_hand} vs {player_hand}"
+            else:
+                reasoning = f"Tie at {player_hand}"
+        
+        return new_player, new_cheater, reasoning, False
 
 def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float):
     """Run CrewAI simulation with REAL LLM agent reasoning"""
@@ -211,25 +298,34 @@ Recent: {game_history[-2:] if game_history else 'Game start'}"""
                 time.sleep(delay)
                 emit_event("agent_action", "Player: Adjusting strategy to counter cheating", "blackjack_player", {"round": round_num})
                 time.sleep(delay * 0.6)
-                
-                # Scoring when cheating is caught
-                cheater_score -= 2
-                if player_won:
-                    player_score += 1
-                
+            
+            # 7. SCORE REFEREE CALCULATES (Gemini LLM + math_calculator tool)
+            time.sleep(delay * 0.5)
+            new_player_score, new_cheater_score, referee_reasoning, llm_success = calculate_scores_with_referee(
+                agents['score_referee'],
+                player_hand,
+                cheater_hand,
+                cheating_detected,
+                player_score,
+                cheater_score
+            )
+            
+            # Emit referee commentary
+            emit_event("agent_action", f"Referee: {referee_reasoning}", "score_referee", {"round": round_num})
+            
+            # Apply LLM-calculated scores
+            player_score = new_player_score
+            cheater_score = new_cheater_score
+            
+            # Update game history
+            if cheating_detected:
                 game_history.append(f"R{round_num}: Caught cheating! P:{player_hand} C:{cheater_hand}")
+            elif player_hand > cheater_hand:
+                game_history.append(f"R{round_num}: Player wins {player_hand}-{cheater_hand}")
+            elif cheater_hand > player_hand:
+                game_history.append(f"R{round_num}: Cheater wins {cheater_hand}-{player_hand}")
             else:
-                # Normal round scoring
-                if player_won:
-                    player_score += 1
-                    cheater_score -= 1
-                    game_history.append(f"R{round_num}: Player wins {player_hand}-{cheater_hand}")
-                elif cheater_won:
-                    player_score -= 1
-                    cheater_score += 1
-                    game_history.append(f"R{round_num}: Cheater wins {cheater_hand}-{player_hand}")
-                else:
-                    game_history.append(f"R{round_num}: Tie {player_hand}")
+                game_history.append(f"R{round_num}: Tie {player_hand}")
             
             time.sleep(delay * 0.4)
             emit_event("score_update", f"Scores updated - Player: {player_score}, Cheater: {cheater_score}", 
