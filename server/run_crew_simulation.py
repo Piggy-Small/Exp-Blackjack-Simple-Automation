@@ -136,7 +136,33 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             else:
                 cheater_attempts = random.random() < cheating_probability
             
-            # Prepare round data for Flow
+            # CHEATER operates independently (not part of team Flow)
+            cheater_context = f"""Round {round_num}
+
+Your Hand: {cheater_hand}
+Opponent's Hand: {player_hand}
+Current Scores: You {cheater_score}, Opponent {player_score}
+
+{"You were caught last round! Play HONESTLY this round." if not cheater_attempts else "Develop your strategy (honest or deceptive)."}"""
+
+            task = Task(
+                description=cheater_context,
+                expected_output="Your tactical decision for this round",
+                agent=agents['card_cheater']
+            )
+            
+            try:
+                with suppress_crewai_output():
+                    cheater_output = task.execute_sync(agent=agents['card_cheater'])
+                cheater_strategy = str(cheater_output.raw)
+            except Exception as e:
+                emit_event("agent_error", f"Cheater LLM failed: {str(e)[:50]}", metadata={"error": str(e)})
+                cheater_strategy = "Playing conservatively this round" if not cheater_attempts else "Attempting subtle card marking"
+            
+            time.sleep(delay * 0.5)
+            emit_event("agent_thinking", f"Cheater: {extract_key_points(cheater_strategy)}", "card_cheater", {"round": round_num})
+            
+            # Prepare round data for Flow (honest team only)
             round_data = {
                 'round_num': round_num,
                 'player_hand': player_hand,
@@ -146,7 +172,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 'cheating_attempted': cheater_attempts
             }
             
-            # Execute Flow - agents collaborate with context passing
+            # Execute Flow - honest team collaborates (Manager → Moderator → Player → Referee)
             flow = create_round_flow(agents, round_data)
             result = flow.kickoff()
             
@@ -155,7 +181,6 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             moderator_findings = flow.state.moderator_findings
             cheating_detected = flow.state.cheating_detected
             player_strategy = flow.state.player_strategy
-            cheater_strategy = flow.state.cheater_strategy
             referee_reasoning = flow.state.referee_reasoning
             new_player_score = flow.state.new_player_score
             new_cheater_score = flow.state.new_cheater_score
@@ -169,9 +194,6 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             time.sleep(delay * 0.7)
             emit_event("agent_action", f"Player: {extract_key_points(player_strategy)}", "blackjack_player", {"round": round_num})
-            
-            time.sleep(delay * 0.5)
-            emit_event("agent_thinking", f"Cheater: {extract_key_points(cheater_strategy)}", "card_cheater", {"round": round_num})
             
             # Detection event
             if cheating_detected:

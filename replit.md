@@ -33,12 +33,13 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 - **API Endpoints**: `/api/simulation/start`, `/api/simulation/:id`, `/api/simulation/:id/pause`, `/api/simulation/:id/reset`.
 - **Core Logic**:
     -   **100% LLM-Powered Simulation**: All agents utilize genuine LLM reasoning for strategies and calculations.
-    -   **CrewAI Flow-Based Orchestration**: Multi-agent collaboration using Flow architecture with @start/@listen decorators:
+    -   **CrewAI Flow-Based Orchestration**: Multi-agent collaboration using Flow architecture with @start/@listen decorators for the HONEST TEAM:
         - **Manager Coordinates** (@start): Analyzes round, provides strategic context
         - **Moderator Detects** (@listen manager): Receives Manager's analysis, detects cheating
-        - **Player + Cheater Strategize** (@listen moderator, parallel): Develop tactics informed by Manager + Moderator
+        - **Player Strategizes** (@listen moderator): Develops tactics informed by Manager + Moderator
         - **Referee Calculates** (@listen moderator): Uses full context (Manager + Moderator) for scoring
-    -   **Context Passing Between Agents**: Manager's analysis → Moderator → Player/Cheater/Referee (all agents build on each other's reasoning)
+        - **Cheater Operates Independently**: Not part of the Flow - makes adversarial decisions outside team collaboration
+    -   **Context Passing Between Honest Team**: Manager's analysis → Moderator → Player/Referee (team agents build on each other's reasoning)
     -   **Shared State Management**: RoundState (Pydantic model) persists manager_analysis and moderator_findings for downstream agents
     -   **LLM-Based Score Calculations**: Referee uses a `math_calculator` tool and LLM reasoning to compute scores, receiving full game state each round.
     -   **Genuine LLM-Generated Strategies**: Agent strategies displayed in the UI are actual LLM outputs from Gemini & Groq.

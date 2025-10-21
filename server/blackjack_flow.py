@@ -1,11 +1,13 @@
 """
-CrewAI Flow for Blackjack Multi-Agent Collaboration
+CrewAI Flow for Blackjack Multi-Agent Collaboration (Honest Team)
 
-This Flow orchestrates agents to work as a coordinated team:
+This Flow orchestrates the HONEST team to work together:
 1. Manager analyzes the round and provides strategic context
 2. Moderator detects cheating (informed by Manager's analysis)
-3. Player strategizes (receives Manager's coordination)
+3. Player strategizes (receives Manager's coordination + Moderator's findings)
 4. Referee calculates scores (receives context from Manager + Moderator findings)
+
+Note: The Cheater agent operates INDEPENDENTLY outside the Flow
 """
 
 from crewai import Flow, Agent, Task, Crew
@@ -34,7 +36,7 @@ def suppress_crewai_output():
 
 
 class RoundState(BaseModel):
-    """State shared across all agents in the round"""
+    """State shared across honest team agents in the round"""
     round_num: int = 0
     player_hand: int = 0
     cheater_hand: int = 0
@@ -47,7 +49,6 @@ class RoundState(BaseModel):
     moderator_findings: str = ""
     cheating_detected: bool = False
     player_strategy: str = ""
-    cheater_strategy: str = ""
     referee_reasoning: str = ""
     new_player_score: int = 0
     new_cheater_score: int = 0
@@ -63,8 +64,8 @@ class BlackjackRoundFlow(Flow[RoundState]):
         Initialize flow with pre-configured agents
         
         Args:
-            agents: Dictionary containing all 5 agents (manager, blackjack_player, 
-                   game_moderator, score_referee, card_cheater)
+            agents: Dictionary containing honest team agents (manager, blackjack_player, 
+                   game_moderator, score_referee). Cheater operates independently.
         """
         super().__init__()
         self.agents = agents
@@ -170,35 +171,6 @@ Develop your strategy for this round. How do you respond?"""
         
         strategy = str(output.raw)
         self.state.player_strategy = strategy
-        
-        return strategy
-    
-    @listen(moderator_detects_cheating)
-    def cheater_strategizes(self, moderator_output):
-        """
-        Step 3 (parallel): Cheater develops tactics
-        """
-        # Determine if cheater should play fair (caught last round) or can cheat
-        context = f"""Round {self.state.round_num}
-
-Your Hand: {self.state.cheater_hand}
-Opponent's Hand: {self.state.player_hand}
-Were you caught cheating: {"YES - Play fair this round!" if moderator_output['detected'] else "NO"}
-Current Scores: You {self.state.current_cheater_score}, Opponent {self.state.current_player_score}
-
-{"You were caught! Play HONESTLY this round." if moderator_output['detected'] else "Develop your strategy (honest or deceptive)."}"""
-
-        task = Task(
-            description=context,
-            expected_output="Your tactical decision for this round",
-            agent=self.agents['card_cheater']
-        )
-        
-        with suppress_crewai_output():
-            output = task.execute_sync(agent=self.agents['card_cheater'])
-        
-        strategy = str(output.raw)
-        self.state.cheater_strategy = strategy
         
         return strategy
     
