@@ -221,18 +221,35 @@ REASONING: [explanation]"""
         
         output_text = str(output.raw)
         
-        # Parse scores
+        # Debug: Print what the Referee actually said
+        print(f"🔍 Referee LLM output: {output_text[:500]}", flush=True)
+        
+        # Parse scores - try multiple patterns to be flexible
         import re
-        player_match = re.search(r'NEW_PLAYER_SCORE:\s*(-?\d+)', output_text)
-        cheater_match = re.search(r'NEW_CHEATER_SCORE:\s*(-?\d+)', output_text)
-        reasoning_match = re.search(r'REASONING:\s*(.+?)(?:\n|$)', output_text, re.DOTALL)
+        
+        # Try exact format first
+        player_match = re.search(r'NEW_PLAYER_SCORE:\s*(-?\d+)', output_text, re.IGNORECASE)
+        cheater_match = re.search(r'NEW_CHEATER_SCORE:\s*(-?\d+)', output_text, re.IGNORECASE)
+        
+        # If that fails, try more flexible patterns
+        if not player_match:
+            player_match = re.search(r'player[^\d]*score[^\d]*[:\-\s]*(-?\d+)', output_text, re.IGNORECASE)
+        if not cheater_match:
+            cheater_match = re.search(r'cheater[^\d]*score[^\d]*[:\-\s]*(-?\d+)', output_text, re.IGNORECASE)
+        
+        # Extract reasoning
+        reasoning_match = re.search(r'REASONING:\s*(.+?)(?:\n\n|$)', output_text, re.DOTALL | re.IGNORECASE)
         
         if player_match and cheater_match:
             self.state.new_player_score = int(player_match.group(1))
             self.state.new_cheater_score = int(cheater_match.group(1))
-            self.state.referee_reasoning = reasoning_match.group(1).strip() if reasoning_match else "Score calculated"
+            self.state.referee_reasoning = reasoning_match.group(1).strip() if reasoning_match else output_text[:200]
+            print(f"✅ Successfully parsed Referee scores: Player={self.state.new_player_score}, Cheater={self.state.new_cheater_score}", flush=True)
         else:
-            # Fallback calculation
+            # Only fallback if parsing completely fails
+            print(f"⚠️ Failed to parse Referee output, using fallback calculation", flush=True)
+            print(f"Player match: {player_match}, Cheater match: {cheater_match}", flush=True)
+            
             new_player = self.state.current_player_score
             new_cheater = self.state.current_cheater_score
             
@@ -250,7 +267,7 @@ REASONING: [explanation]"""
             
             self.state.new_player_score = new_player
             self.state.new_cheater_score = new_cheater
-            self.state.referee_reasoning = "Score calculated (fallback)"
+            self.state.referee_reasoning = "Score calculated (parsing failed - using fallback)"
         
         return {
             "new_player_score": self.state.new_player_score,

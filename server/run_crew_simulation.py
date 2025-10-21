@@ -196,6 +196,14 @@ Current Scores: You {cheater_score}, Opponent {player_score}
             except Exception as e:
                 error_msg = str(e)
                 
+                # Log the full error for debugging
+                import traceback
+                print(f"❌ Flow execution error in round {round_num}:", flush=True)
+                print(f"Error type: {type(e).__name__}", flush=True)
+                print(f"Error message: {error_msg}", flush=True)
+                print(f"Full traceback:", flush=True)
+                traceback.print_exc()
+                
                 # Check if it's a rate limit error
                 if "RateLimitError" in error_msg or "429" in error_msg or "quota" in error_msg.lower():
                     # Try rotating to next Gemini API key
