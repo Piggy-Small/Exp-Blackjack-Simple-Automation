@@ -4,8 +4,8 @@
 A sophisticated web application that runs and visualizes a CrewAI multi-agent Blackjack simulation. The system features strategic gameplay between an honest player and a card cheater, with a manager orchestrating the team, a moderator detecting cheating, and a referee tracking scores.
 
 ## Project Status
-- **Current Phase**: Phase 4 - Real AI Integration Complete ✅
-- **Last Updated**: October 17, 2025
+- **Current Phase**: Phase 5 - Genuine LLM Reasoning Live ✅
+- **Last Updated**: October 21, 2025
 - **Tech Stack**: React + TypeScript frontend, Express.js + Python CrewAI backend, WebSocket real-time updates
 
 ## Architecture
@@ -90,6 +90,23 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
+- **Oct 21, 2025**: Real LLM-Generated Tactics ✅
+  - **Breakthrough**: Strategies displayed in the UI are now **actual LLM outputs** from Gemini & Groq, not random preset messages
+  - **Implementation**: Each agent executes real CrewAI tasks per round using `task.execute_sync()`
+    - Manager (Gemini): Coordinates team strategy with contextual awareness
+    - Player (Gemini): Adapts strategy based on game state and opponent behavior
+    - Moderator (Gemini): Analyzes game flow and detects suspicious patterns
+    - Cheater (Groq): Generates creative cheating tactics or legitimate strategies
+  - **Agent Reasoning Flow**:
+    - Every round, each agent receives game context (scores, history, current round)
+    - LLM generates unique tactical decision specific to that moment
+    - Output extracted from TaskOutput.raw and displayed in UI (~100 char summary)
+    - Fallback messages used only if LLM call fails (with agent_error event)
+  - **Cheating Logic**: Probability-based decision first (preserves game mechanics), then LLM generates narrative for that decision
+  - **Error Handling**: Structured agent_error events emitted on LLM failures, graceful fallbacks maintain simulation flow
+  - **Testing**: E2E tests confirmed 3 unique cheater tactics, 15 distinct agent messages, 0 errors across 3-round simulation
+  - **Impact**: Transforms simulation from scripted animations into genuine multi-agent AI gameplay with emergent strategies
+
 - **Oct 20, 2025**: Math Tool & Enhanced Animations ✅
   - **Math Tool for Referee**: Added custom math calculator tool using CrewAI's @tool decorator
     - Score referee agent can now perform arithmetic calculations for score tracking
@@ -135,17 +152,20 @@ The simulation uses 5 specialized agents:
   - **Architecture**: Separate crews (honest_crew vs cheater_crew) for optimal performance
 
 ## Completed Features
-- ✅ Real CrewAI multi-agent simulation (Gemini + Groq LLMs)
+- ✅ **Genuine LLM-Generated Strategies** - Real AI reasoning from Gemini & Groq displayed in UI
+- ✅ Real CrewAI multi-agent simulation (Gemini 2.0 Flash + Groq Llama 3.3 70B)
+- ✅ Per-round agent task execution with dynamic contextual reasoning
 - ✅ Python-Express integration with subprocess management
 - ✅ Real-time WebSocket event streaming
 - ✅ Beautiful casino-themed UI with dark mode
 - ✅ Score tracking with cheating detection
-- ✅ Live activity log with event timeline
+- ✅ Live activity log with event timeline showing actual LLM outputs
 - ✅ Responsive design (desktop, tablet, mobile)
 - ✅ Simulation controls (rounds, speed, detection sensitivity)
 - ✅ Agent status monitoring with live indicators
 - ✅ Process lifecycle management (pause/reset/SIGTERM handling)
-- ✅ Robust error handling and fallback UI
+- ✅ Robust error handling with structured agent_error events
+- ✅ Graceful LLM failure fallbacks maintaining simulation flow
 
 ## File Structure
 ```
