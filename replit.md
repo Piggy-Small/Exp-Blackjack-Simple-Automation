@@ -52,9 +52,11 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
     -   **Google Gemini 2.0 Flash**: Used by Manager, Blackjack Player, and Game Moderator agents.
         - **API Key Rotation**: The system supports multiple Gemini API keys to distribute load and avoid rate limits. Configure keys as:
             - `GEMINI_API_KEY` (primary key)
-            - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, etc. (additional backup keys)
+            - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY_4` (additional backup keys)
+        - On simulation start, the system emits a `system_info` event: `{"type": "system_info", "message": "Loaded X Gemini API key(s) for rotation", "metadata": {"key_count": X}}`
         - When a rate limit is hit, the system automatically rotates to the next available key and retries the round
         - If all keys are exhausted, fallback responses are used to keep the simulation running
+        - **Free tier quotas**: 50 requests/day per key (5 keys = 250 requests/day total; ~62 rounds with 4 Gemini calls per round)
     -   **OpenAI GPT-4o-mini**: Used by the Score Referee for precise mathematical calculations (requires `OPENAI_API_KEY`).
     -   **Groq Llama 3.3 70B**: Used by the Card Cheater agent for fast, creative tactics.
 - **Frontend Framework**: React
