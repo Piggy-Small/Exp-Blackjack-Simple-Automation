@@ -203,6 +203,9 @@ Current Scores: You {cheater_score}, Opponent {player_score}
                         emit_event("agent_action", "Gemini rate limit hit - rotating to next API key...", "manager", {"round": round_num})
                         time.sleep(delay * 0.3)
                         
+                        # Refresh agents reference to use newly created agents with rotated key
+                        agents = runner.agents
+                        
                         # Retry Flow execution with rotated key
                         try:
                             flow = create_round_flow(agents, round_data)
