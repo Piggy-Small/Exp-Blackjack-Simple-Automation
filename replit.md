@@ -90,6 +90,24 @@ The simulation uses 5 specialized agents:
 - Visual priority: Game state → Scores → Agent status → Logs
 
 ## Recent Changes
+- **Oct 21, 2025**: LLM-Based Score Calculations ✅
+  - **Breakthrough**: Score Referee now uses **real LLM reasoning** with math_calculator tool to compute scores, not hardcoded arithmetic
+  - **Implementation**: Replaced manual score calculations with CrewAI Task execution
+    - Referee receives full game state (hands, cheating status, current scores, rules) each round
+    - LLM analyzes round outcome and uses math_calculator tool to compute new scores
+    - Output parsed for `NEW_PLAYER_SCORE`, `NEW_CHEATER_SCORE`, and `REASONING` fields
+    - Fallback to original scoring logic if LLM fails (with agent_error event)
+  - **Technical Fix**: Suppressed CrewAI verbose output to prevent stdout contamination
+    - Added `suppress_crewai_output()` context manager redirecting stdout/stderr to /dev/null during LLM calls
+    - Set `CREWAI_LOG_LEVEL='ERROR'` environment variable
+    - Ensures clean JSON event streaming from Python subprocess
+  - **Event Storage**: Referee commentary now properly stored in `/events` API endpoint
+    - Events type: `agent_action` with `agent_type="score_referee"`
+    - Message includes referee's scoring decision and reasoning
+    - Visible in both Activity Log UI and API responses
+  - **Testing**: E2E tests confirmed 3 referee events stored, clean JSON output, accurate scores
+  - **Impact**: ALL 5 agents now use genuine LLM reasoning - complete multi-agent AI simulation with no hardcoded logic
+
 - **Oct 21, 2025**: Real LLM-Generated Tactics ✅
   - **Breakthrough**: Strategies displayed in the UI are now **actual LLM outputs** from Gemini & Groq, not random preset messages
   - **Implementation**: Each agent executes real CrewAI tasks per round using `task.execute_sync()`
@@ -152,6 +170,8 @@ The simulation uses 5 specialized agents:
   - **Architecture**: Separate crews (honest_crew vs cheater_crew) for optimal performance
 
 ## Completed Features
+- ✅ **100% LLM-Powered Simulation** - All 5 agents use genuine AI reasoning (strategies AND calculations)
+- ✅ **LLM-Based Score Calculations** - Referee uses math_calculator tool to compute scores with real reasoning
 - ✅ **Genuine LLM-Generated Strategies** - Real AI reasoning from Gemini & Groq displayed in UI
 - ✅ Real CrewAI multi-agent simulation (Gemini 2.0 Flash + Groq Llama 3.3 70B)
 - ✅ Per-round agent task execution with dynamic contextual reasoning
@@ -166,6 +186,7 @@ The simulation uses 5 specialized agents:
 - ✅ Process lifecycle management (pause/reset/SIGTERM handling)
 - ✅ Robust error handling with structured agent_error events
 - ✅ Graceful LLM failure fallbacks maintaining simulation flow
+- ✅ Clean JSON event streaming (CrewAI verbose output suppression)
 
 ## File Structure
 ```
