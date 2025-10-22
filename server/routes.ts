@@ -276,10 +276,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cheatingProbability: 0.3
     };
     
-    // Get last event to determine current round
+    // Get last event to determine current round (find max round number)
     const events = await storage.getGameEvents(id);
-    const lastRoundEvent = events.find(e => e.roundNumber !== null);
-    const currentRound = lastRoundEvent?.roundNumber || 0;
+    const currentRound = events.reduce((max, event) => {
+      return event.roundNumber && event.roundNumber > max ? event.roundNumber : max;
+    }, 0);
 
     // Update status to running
     await storage.updateSimulation(id, {
@@ -289,9 +290,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Resume simulation from where it paused
     const resumeState = {
       startRound: currentRound + 1, // Continue from next round
-      playerScore: simulation.playerScore,
-      cheaterScore: simulation.cheaterScore,
-      cheatingIncidents: simulation.cheatingIncidents
+      playerScore: simulation.playerScore || 0,
+      cheaterScore: simulation.cheaterScore || 0,
+      cheatingIncidents: simulation.cheatingIncidents || 0
     };
 
     // Restart simulation asynchronously with resume state
