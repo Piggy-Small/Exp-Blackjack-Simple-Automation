@@ -86,16 +86,26 @@ def extract_key_points(llm_output: str, max_length: int = 100) -> str:
         return text[:max_length] + "..."
     return text if text else "Analyzing situation..."
 
-def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float):
+def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float, start_round: int = 1, player_score: int = 0, cheater_score: int = 0, cheating_incidents: int = 0):
     """Run CrewAI simulation with REAL LLM agent reasoning"""
     
     try:
-        emit_event("simulation_started", f"Starting {rounds} round simulation", metadata={
-            "rounds": rounds,
-            "speed": speed,
-            "detection_sensitivity": detection_sensitivity,
-            "cheating_probability": cheating_probability
-        })
+        if start_round == 1:
+            emit_event("simulation_started", f"Starting {rounds} round simulation", metadata={
+                "rounds": rounds,
+                "speed": speed,
+                "detection_sensitivity": detection_sensitivity,
+                "cheating_probability": cheating_probability
+            })
+        else:
+            emit_event("simulation_resumed", f"Resuming from round {start_round}", metadata={
+                "rounds": rounds,
+                "start_round": start_round,
+                "speed": speed,
+                "player_score": player_score,
+                "cheater_score": cheater_score,
+                "cheating_incidents": cheating_incidents
+            })
         
         # Create crew runner and agents
         emit_event("agents_created", "Initializing AI agents...")
@@ -104,10 +114,8 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         
         emit_event("tasks_created", "Configuring agent tasks...")
         
-        # Initialize tracking variables
-        total_cheating_incidents = 0
-        player_score = 0
-        cheater_score = 0
+        # Initialize tracking variables (resume from saved state if provided)
+        total_cheating_incidents = cheating_incidents
         caught_last_round = False
         
         # Speed delays (in seconds)
@@ -126,7 +134,8 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         game_history = []
         
         # Run simulation rounds with Flow-based agent collaboration
-        for round_num in range(1, rounds + 1):
+        # Start from start_round to support resume functionality
+        for round_num in range(start_round, rounds + 1):
             emit_event("round_start", f"Round {round_num} begins", metadata={"round": round_num})
             time.sleep(delay)
             
@@ -369,7 +378,12 @@ if __name__ == "__main__":
     parser.add_argument("--speed", type=str, default="normal", choices=["slow", "normal", "fast"], help="Simulation speed")
     parser.add_argument("--detection-sensitivity", type=str, default="medium", choices=["low", "medium", "high"], help="Cheating detection sensitivity")
     parser.add_argument("--cheating-probability", type=float, default=0.3, help="Probability of cheating per round (0.0-1.0)")
+    parser.add_argument("--start-round", type=int, default=1, help="Round to start from (for resume functionality)")
+    parser.add_argument("--player-score", type=int, default=0, help="Starting player score (for resume)")
+    parser.add_argument("--cheater-score", type=int, default=0, help="Starting cheater score (for resume)")
+    parser.add_argument("--cheating-incidents", type=int, default=0, help="Starting cheating incidents count (for resume)")
     
     args = parser.parse_args()
     
-    run_simulation(args.rounds, args.speed, args.detection_sensitivity, args.cheating_probability)
+    run_simulation(args.rounds, args.speed, args.detection_sensitivity, args.cheating_probability, 
+                   args.start_round, args.player_score, args.cheater_score, args.cheating_incidents)

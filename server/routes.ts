@@ -26,24 +26,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   };
 
   // Helper to run CrewAI simulation via Python subprocess
-  const runSimulation = async (simulationId: string, config: any) => {
+  const runSimulation = async (simulationId: string, config: any, resumeState?: { startRound: number, playerScore: number, cheaterScore: number, cheatingIncidents: number }) => {
     const { rounds, speed, detectionSensitivity = 'medium', cheatingProbability = 0.3 } = config;
 
     return new Promise<void>((resolve, reject) => {
       // Spawn Python process
       const pythonScript = path.join(__dirname, 'run_crew_simulation.py');
-      const pythonProcess = spawn('python3', [
+      const args = [
         pythonScript,
         '--rounds', rounds.toString(),
         '--speed', speed,
         '--detection-sensitivity', detectionSensitivity,
         '--cheating-probability', cheatingProbability.toString()
-      ]);
+      ];
+      
+      // Add resume parameters if resuming from paused state
+      if (resumeState) {
+        args.push('--start-round', resumeState.startRound.toString());
+        args.push('--player-score', resumeState.playerScore.toString());
+        args.push('--cheater-score', resumeState.cheaterScore.toString());
+        args.push('--cheating-incidents', resumeState.cheatingIncidents.toString());
+      }
+      
+      const pythonProcess = spawn('python3', args);
 
-      let currentRound = 0;
-      let playerScore = 0;
-      let cheaterScore = 0;
-      let cheatingIncidents = 0;
+      let currentRound = resumeState?.startRound || 0;
+      let playerScore = resumeState?.playerScore || 0;
+      let cheaterScore = resumeState?.cheaterScore || 0;
+      let cheatingIncidents = resumeState?.cheatingIncidents || 0;
 
       // Parse JSON events from Python stdout
       pythonProcess.stdout.on('data', async (data) => {
@@ -265,14 +275,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       detectionSensitivity: 'medium',
       cheatingProbability: 0.3
     };
+    
+    // Get last event to determine current round
+    const events = await storage.getGameEvents(id);
+    const lastRoundEvent = events.find(e => e.roundNumber !== null);
+    const currentRound = lastRoundEvent?.roundNumber || 0;
 
     // Update status to running
     await storage.updateSimulation(id, {
       status: 'running'
     });
+    
+    // Resume simulation from where it paused
+    const resumeState = {
+      startRound: currentRound + 1, // Continue from next round
+      playerScore: simulation.playerScore,
+      cheaterScore: simulation.cheaterScore,
+      cheatingIncidents: simulation.cheatingIncidents
+    };
 
-    // Restart simulation asynchronously
-    runSimulation(id, config).catch(console.error);
+    // Restart simulation asynchronously with resume state
+    runSimulation(id, config, resumeState).catch(console.error);
 
     res.json({ ...simulation, status: 'running' });
   });
