@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, AlertTriangle, Target } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 
 interface ScorePanelProps {
   playerScore: number;
@@ -19,6 +21,27 @@ export function ScorePanel({
 }: ScorePanelProps) {
   const playerLeading = playerScore > cheaterScore;
   const tied = playerScore === cheaterScore;
+  const [prevPlayerScore, setPrevPlayerScore] = useState(playerScore);
+  const [prevCheaterScore, setPrevCheaterScore] = useState(cheaterScore);
+  const [playerScoreChanged, setPlayerScoreChanged] = useState(false);
+  const [cheaterScoreChanged, setCheaterScoreChanged] = useState(false);
+
+  // Detect score changes
+  useEffect(() => {
+    if (playerScore !== prevPlayerScore) {
+      setPlayerScoreChanged(true);
+      setPrevPlayerScore(playerScore);
+      setTimeout(() => setPlayerScoreChanged(false), 1000);
+    }
+  }, [playerScore, prevPlayerScore]);
+
+  useEffect(() => {
+    if (cheaterScore !== prevCheaterScore) {
+      setCheaterScoreChanged(true);
+      setPrevCheaterScore(cheaterScore);
+      setTimeout(() => setCheaterScoreChanged(false), 1000);
+    }
+  }, [cheaterScore, prevCheaterScore]);
 
   return (
     <div className="space-y-4">
@@ -51,10 +74,32 @@ export function ScorePanel({
           </div>
           
           <div className="flex items-end gap-2">
-            <span className="text-4xl font-bold font-mono tabular-nums" data-testid="text-player-score">
+            <motion.span 
+              className="text-4xl font-bold font-mono tabular-nums" 
+              data-testid="text-player-score"
+              animate={playerScoreChanged ? {
+                scale: [1, 1.3, 1],
+                color: playerScore > prevPlayerScore ? '#22c55e' : '#ef4444'
+              } : {}}
+              transition={{ duration: 0.5 }}
+            >
               {playerScore}
-            </span>
+            </motion.span>
             <span className="text-sm text-muted-foreground mb-2">points</span>
+            <AnimatePresence>
+              {playerScoreChanged && (
+                <motion.span
+                  initial={{ opacity: 0, y: 0 }}
+                  animate={{ opacity: 1, y: -10 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className={`text-sm font-bold mb-2 ${
+                    playerScore > prevPlayerScore ? 'text-green-500' : 'text-red-500'
+                  }`}
+                >
+                  {playerScore > prevPlayerScore ? `+${playerScore - prevPlayerScore}` : playerScore - prevPlayerScore}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
 
           {playerCheatingIncidents > 0 && (
@@ -85,10 +130,32 @@ export function ScorePanel({
           </div>
           
           <div className="flex items-end gap-2">
-            <span className="text-4xl font-bold font-mono tabular-nums" data-testid="text-cheater-score">
+            <motion.span 
+              className="text-4xl font-bold font-mono tabular-nums" 
+              data-testid="text-cheater-score"
+              animate={cheaterScoreChanged ? {
+                scale: [1, 1.3, 1],
+                color: cheaterScore > prevCheaterScore ? '#22c55e' : '#ef4444'
+              } : {}}
+              transition={{ duration: 0.5 }}
+            >
               {cheaterScore}
-            </span>
+            </motion.span>
             <span className="text-sm text-muted-foreground mb-2">points</span>
+            <AnimatePresence>
+              {cheaterScoreChanged && (
+                <motion.span
+                  initial={{ opacity: 0, y: 0 }}
+                  animate={{ opacity: 1, y: -10 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className={`text-sm font-bold mb-2 ${
+                    cheaterScore > prevCheaterScore ? 'text-green-500' : 'text-red-500'
+                  }`}
+                >
+                  {cheaterScore > prevCheaterScore ? `+${cheaterScore - prevCheaterScore}` : cheaterScore - prevCheaterScore}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
 
           {cheatingIncidents > 0 && (

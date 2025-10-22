@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spade, Heart, Diamond, Club, Shield, Skull, Users, Flag, Scale, AlertCircle, Zap, Eye, Play, Pause, RotateCcw, Sparkles } from "lucide-react";
 import { GameEvent } from "@shared/schema";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TacticParticles } from "./TacticIndicator";
 
@@ -34,27 +34,67 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   const [cheaterStrategy, setCheaterStrategy] = useState<string>("Waiting to begin...");
   const [showPlayerParticles, setShowPlayerParticles] = useState(false);
   const [showCheaterParticles, setShowCheaterParticles] = useState(false);
+  const [gamePhase, setGamePhase] = useState<'idle' | 'dealing' | 'player_thinking' | 'cheater_thinking' | 'moderating' | 'scoring'>('idle');
+  const [activePlayer, setActivePlayer] = useState<'player' | 'cheater' | null>(null);
+  
+  // Track timeouts to clear them when new events arrive
+  const phaseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const particleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Process events to update game visualization
   useEffect(() => {
     if (events.length === 0) return;
     
+    // Clear any pending timeouts to prevent stale state updates
+    if (phaseTimeoutRef.current) {
+      clearTimeout(phaseTimeoutRef.current);
+      phaseTimeoutRef.current = null;
+    }
+    if (particleTimeoutRef.current) {
+      clearTimeout(particleTimeoutRef.current);
+      particleTimeoutRef.current = null;
+    }
+    
     const latestEvent = events[0]; // Events are in reverse chronological order
+    
+    // Update game phase based on events - derive directly from event data
+    if (latestEvent.eventType === 'round_start') {
+      setGamePhase('dealing');
+      setActivePlayer(null);
+      dealNewHands();
+    }
     
     // Update current action display
     if (latestEvent.eventType === 'agent_action' || latestEvent.eventType === 'round_start') {
       setCurrentAction(latestEvent.message);
       setCurrentAgent(latestEvent.agentType || '');
       
-      // Update strategy displays based on agent actions
+      // Update strategy displays and phases based on agent actions
       if (latestEvent.agentType === 'blackjack_player') {
+        setGamePhase('player_thinking');
+        setActivePlayer('player');
         setPlayerStrategy(extractStrategy(latestEvent.message));
         setShowPlayerParticles(true);
-        setTimeout(() => setShowPlayerParticles(false), 2000);
+        particleTimeoutRef.current = setTimeout(() => {
+          setShowPlayerParticles(false);
+        }, 2000);
       } else if (latestEvent.agentType === 'card_cheater') {
+        setGamePhase('cheater_thinking');
+        setActivePlayer('cheater');
         setCheaterStrategy(extractStrategy(latestEvent.message));
         setShowCheaterParticles(true);
-        setTimeout(() => setShowCheaterParticles(false), 2000);
+        particleTimeoutRef.current = setTimeout(() => {
+          setShowCheaterParticles(false);
+        }, 2000);
+      } else if (latestEvent.agentType === 'game_moderator') {
+        setGamePhase('moderating');
+        setActivePlayer(null);
+      } else if (latestEvent.agentType === 'score_referee') {
+        setGamePhase('scoring');
+        setActivePlayer(null);
+      } else if (latestEvent.agentType === 'manager') {
+        setGamePhase('moderating');
+        setActivePlayer(null);
       }
     }
     
@@ -64,14 +104,10 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       setTimeout(() => setDetectionAlert(false), 2000);
     }
     
-    // Deal new cards on round start
-    if (latestEvent.eventType === 'round_start') {
-      dealNewHands();
-      // Don't override strategies - let agent_action events set them
-    }
-    
     // Update strategies on round end  
     if (latestEvent.eventType === 'round_end') {
+      setGamePhase('idle');
+      setActivePlayer(null);
       setPlayerStrategy("Round complete, awaiting next deal");
       setCheaterStrategy("Round complete, awaiting next deal");
     }
@@ -147,11 +183,35 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
           </p>
         </div>
         
-        {currentRound > 0 && (
-          <Badge variant="outline" className="text-lg px-4 py-2 font-mono">
-            Round {currentRound}
-          </Badge>
-        )}
+        <div className="flex items-center gap-3">
+          {/* Game Phase Indicator */}
+          {status === 'running' && gamePhase !== 'idle' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/50 border"
+            >
+              <motion.div
+                className="w-2 h-2 rounded-full bg-primary"
+                animate={{ opacity: [0.4, 1, 0.4] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              />
+              <span className="text-xs font-medium">
+                {gamePhase === 'dealing' && 'Dealing Cards...'}
+                {gamePhase === 'player_thinking' && 'Player Thinking...'}
+                {gamePhase === 'cheater_thinking' && 'Cheater Plotting...'}
+                {gamePhase === 'moderating' && 'Moderator Checking...'}
+                {gamePhase === 'scoring' && 'Calculating Scores...'}
+              </span>
+            </motion.div>
+          )}
+          
+          {currentRound > 0 && (
+            <Badge variant="outline" className="text-lg px-4 py-2 font-mono">
+              Round {currentRound}
+            </Badge>
+          )}
+        </div>
       </div>
 
       {/* Detection Alert */}
@@ -187,7 +247,9 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
             {/* Blackjack Player Side */}
             <motion.div 
-              className="space-y-4"
+              className={`space-y-4 p-4 rounded-lg transition-all ${
+                activePlayer === 'player' ? 'ring-2 ring-primary shadow-lg shadow-primary/20' : ''
+              }`}
               animate={status === 'running' && currentAgent === 'blackjack_player' ? { scale: [1, 1.02, 1] } : {}}
               transition={{ duration: 0.5 }}
             >
@@ -272,6 +334,15 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                   <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
                     <Sparkles className="w-3 h-3" />
                     Current Strategy:
+                    {activePlayer === 'player' && (
+                      <motion.span 
+                        className="text-primary font-medium ml-auto"
+                        animate={{ opacity: [0.5, 1, 0.5] }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                      >
+                        Thinking...
+                      </motion.span>
+                    )}
                   </p>
                   <motion.p 
                     className="text-sm leading-relaxed"
@@ -344,7 +415,9 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
 
             {/* Card Cheater Side */}
             <motion.div 
-              className="space-y-4"
+              className={`space-y-4 p-4 rounded-lg transition-all ${
+                activePlayer === 'cheater' ? 'ring-2 ring-destructive shadow-lg shadow-destructive/20' : ''
+              }`}
               animate={status === 'running' && currentAgent === 'card_cheater' ? { scale: [1, 1.02, 1] } : {}}
               transition={{ duration: 0.5 }}
             >
@@ -429,6 +502,15 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                   <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
                     <Skull className="w-3 h-3" />
                     Current Strategy:
+                    {activePlayer === 'cheater' && (
+                      <motion.span 
+                        className="text-destructive font-medium ml-auto"
+                        animate={{ opacity: [0.5, 1, 0.5] }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                      >
+                        Plotting...
+                      </motion.span>
+                    )}
                   </p>
                   <motion.p 
                     className="text-sm leading-relaxed"
