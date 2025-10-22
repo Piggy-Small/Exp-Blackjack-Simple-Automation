@@ -6,6 +6,9 @@ import { GameEvent } from "@shared/schema";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TacticParticles } from "./TacticIndicator";
+import { CheatingEffects, CheatingBadge } from "./CheatingEffects";
+import { SuspicionMeter, ModeratorScanEffect, CaughtAlert } from "./ModeratorEffects";
+import { parseCheatingTactic, parseModeratorSuspicion, type TacticAnalysis, type SuspicionAnalysis } from "@/lib/tacticsParser";
 
 interface GameBoardProps {
   currentRound: number;
@@ -36,6 +39,11 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   const [showCheaterParticles, setShowCheaterParticles] = useState(false);
   const [gamePhase, setGamePhase] = useState<'idle' | 'dealing' | 'player_thinking' | 'cheater_thinking' | 'moderating' | 'scoring'>('idle');
   const [activePlayer, setActivePlayer] = useState<'player' | 'cheater' | null>(null);
+  
+  // Cheating and moderator effects state
+  const [cheatingTactic, setCheatingTactic] = useState<TacticAnalysis>({ tactic: null, confidence: 0, displayText: '' });
+  const [moderatorSuspicion, setModeratorSuspicion] = useState<SuspicionAnalysis>({ level: 0, keywords: [], isInvestigating: false });
+  const [showCaughtAlert, setShowCaughtAlert] = useState(false);
   
   // Track timeouts to clear them when new events arrive
   const phaseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -81,7 +89,13 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       } else if (latestEvent.agentType === 'card_cheater') {
         setGamePhase('cheater_thinking');
         setActivePlayer('cheater');
-        setCheaterStrategy(extractStrategy(latestEvent.message));
+        const strategy = extractStrategy(latestEvent.message);
+        setCheaterStrategy(strategy);
+        
+        // Parse cheating tactic from LLM output
+        const tacticAnalysis = parseCheatingTactic(strategy);
+        setCheatingTactic(tacticAnalysis);
+        
         setShowCheaterParticles(true);
         particleTimeoutRef.current = setTimeout(() => {
           setShowCheaterParticles(false);
@@ -89,6 +103,11 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       } else if (latestEvent.agentType === 'game_moderator') {
         setGamePhase('moderating');
         setActivePlayer(null);
+        
+        // Parse moderator suspicion from findings
+        const findings = extractStrategy(latestEvent.message);
+        const suspicionAnalysis = parseModeratorSuspicion(findings);
+        setModeratorSuspicion(suspicionAnalysis);
       } else if (latestEvent.agentType === 'score_referee') {
         setGamePhase('scoring');
         setActivePlayer(null);
@@ -101,7 +120,11 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
     // Show detection animation
     if (latestEvent.eventType === 'cheating_detected') {
       setDetectionAlert(true);
-      setTimeout(() => setDetectionAlert(false), 2000);
+      setShowCaughtAlert(true);
+      setTimeout(() => {
+        setDetectionAlert(false);
+        setShowCaughtAlert(false);
+      }, 2000);
     }
     
     // Update strategies on round end  
@@ -110,6 +133,10 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       setActivePlayer(null);
       setPlayerStrategy("Round complete, awaiting next deal");
       setCheaterStrategy("Round complete, awaiting next deal");
+      
+      // Clear effects
+      setCheatingTactic({ tactic: null, confidence: 0, displayText: '' });
+      setModeratorSuspicion({ level: 0, keywords: [], isInvestigating: false });
     }
   }, [events]);
 
@@ -439,9 +466,31 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               </div>
 
               {/* Cheater's Hand */}
-              <div className="min-h-[140px]">
+              <div className="min-h-[140px] relative">
                 <p className="text-xs text-muted-foreground mb-3">Cheater's Hand</p>
-                <div className="flex flex-wrap gap-3" data-testid="cheater-hand">
+                <div className="flex flex-wrap gap-3 relative" data-testid="cheater-hand">
+                  {/* Cheating visual effects */}
+                  <CheatingEffects 
+                    tactic={cheatingTactic.tactic}
+                    isActive={activePlayer === 'cheater' && cheatingTactic.tactic !== null && cheatingTactic.tactic !== 'honest'}
+                  />
+                  <CheatingBadge 
+                    tactic={cheatingTactic.tactic}
+                    displayText={cheatingTactic.displayText}
+                    isActive={activePlayer === 'cheater' && cheatingTactic.tactic !== null && cheatingTactic.tactic !== 'honest'}
+                  />
+                  
+                  {/* Moderator scanning effect */}
+                  <ModeratorScanEffect 
+                    isScanning={gamePhase === 'moderating' && moderatorSuspicion.isInvestigating}
+                  />
+                  <SuspicionMeter 
+                    suspicion={moderatorSuspicion}
+                    isVisible={gamePhase === 'moderating' && moderatorSuspicion.level > 0}
+                  />
+                  
+                  {/* Caught alert effect */}
+                  <CaughtAlert isVisible={showCaughtAlert} />
                   {status === 'idle' ? (
                     <div className="text-sm text-muted-foreground italic flex items-center gap-2">
                       <Eye className="w-4 h-4" />
