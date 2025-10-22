@@ -181,38 +181,44 @@ Develop your strategy for this round. How do you respond?"""
         """
         context = f"""Calculate scores for Round {self.state.round_num}
 
+STEP 1 - Hand Comparison (DO THIS FIRST):
+Player Hand Value: {self.state.player_hand}
+Cheater Hand Value: {self.state.cheater_hand}
+Determine Winner: Compare these exact numbers - higher value wins
+
+STEP 2 - Review Context:
 Manager's Analysis: {moderator_output['manager_analysis']}
 Moderator's Findings: {moderator_output['findings']}
 Cheating Detected: {"YES" if moderator_output['detected'] else "NO"}
+Current Player Score: {self.state.current_player_score}
+Current Cheater Score: {self.state.current_cheater_score}
 
-Game State:
-- Player's hand: {self.state.player_hand}
-- Cheater's hand: {self.state.cheater_hand}
-- Current Player score: {self.state.current_player_score}
-- Current Cheater score: {self.state.current_cheater_score}
+STEP 3 - Apply Scoring Rules:
+Normal Round (no cheating detected):
+- Winner: +1 point
+- Loser: -1 point
+- Tie: 0 points for both
 
-Scoring Rules:
-1. Normal round (no cheating detected):
-   - Winner: +1 point
-   - Loser: -1 point
-   - Tie: 0 points for both
-2. When cheating is detected:
-   - Cheater: -2 penalty (NO points even if they won)
-   - Player: +1 if won, 0 if lost/tied (protected)
+Cheating Detected:
+- Cheater: -2 points (always, regardless of hand outcome)
+- Player: +1 if won the hand, 0 if lost or tied
 
-Use your math_calculator tool to:
-1. Determine who won the hand (higher value wins)
-2. Apply the appropriate scoring rule
-3. Calculate new scores
+STEP 4 - Calculate New Scores:
+Use your math_calculator tool to compute the new total scores.
 
 Provide answer in EXACT format:
+PLAYER_HAND: {self.state.player_hand}
+CHEATER_HAND: {self.state.cheater_hand}
+HAND_WINNER: [PLAYER or CHEATER or TIE]
+CHEATING_DETECTED: {"YES" if moderator_output['detected'] else "NO"}
+PLAYER_POINTS_CHANGE: [+1, 0, or -1]
+CHEATER_POINTS_CHANGE: [+1, 0, -1, or -2]
 NEW_PLAYER_SCORE: [number]
-NEW_CHEATER_SCORE: [number]
-REASONING: [explanation]"""
+NEW_CHEATER_SCORE: [number]"""
 
         task = Task(
             description=context,
-            expected_output="Score calculations with NEW_PLAYER_SCORE, NEW_CHEATER_SCORE, and REASONING",
+            expected_output="Score calculations in exact format with PLAYER_HAND, CHEATER_HAND, HAND_WINNER, CHEATING_DETECTED, PLAYER_POINTS_CHANGE, CHEATER_POINTS_CHANGE, NEW_PLAYER_SCORE, NEW_CHEATER_SCORE",
             agent=self.agents['score_referee']
         )
         

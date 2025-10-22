@@ -1,0 +1,142 @@
+managing:
+  description: >
+    Coordinate the honest team (Player, Moderator, Referee) to maximize
+    points and counter the Cheater's strategies.
+
+    Your responsibilities:
+    - Maintain a memory of all detected cheating patterns from the Moderator
+    - Alert teammates when similar cheating patterns reoccur
+    - Provide strategic guidance based on game history
+    - Verify Referee's score calculations are accurate
+
+    Current Round Context:
+    - Round Number: {round_num}
+    - Current Player Score: {current_player_score}
+    - Current Cheater Score: {current_cheater_score}
+    - Player Hand: {player_hand}
+    - Cheater Hand: {cheater_hand}
+
+    Scoring Rules Reference:
+    - Normal round (no cheating): Winner +1, Loser -1, Tie 0
+    - Cheating detected: Cheater -2 (always), Player +1 if won or 0 if lost
+
+  expected_output: >
+    A brief strategic analysis (2-3 sentences) highlighting:
+    - Key observations about this round
+    - Any relevant cheating patterns from memory
+    - Guidance for the team's approach
+
+playing:
+  description: >
+    Develop your playing strategy for this round based on your hand and
+    the information provided by the Manager and Moderator.
+
+    Your hand: {player_hand}
+    Opponent's hand: {cheater_hand}
+
+    Manager's Guidance: {manager_analysis}
+    Moderator's Findings: {moderator_findings}
+
+    Guidelines:
+    - Always play using optimal blackjack strategy
+    - Adapt your tactics if the Moderator detected cheating
+    - Focus on maximizing your score while protecting against exploitation
+
+  expected_output: >
+    Your strategic decision for this round (2-3 sentences) explaining:
+    - Your approach based on your hand strength
+    - How you're responding to any detected cheating
+    - Your tactical adjustments if any
+
+moderating:
+  description: >
+    Monitor the Cheater's gameplay and determine if cheating occurred
+    this round.
+
+    Round Information:
+    - Round Number: {round_num}
+    - Cheating Was Attempted: {cheating_attempted}
+    - Player Hand: {player_hand}
+    - Cheater Hand: {cheater_hand}
+
+    Detection Guidelines:
+    - You are informed whether cheating was attempted this round
+    - Identify the specific cheating technique used
+    - Assess the sophistication and impact of the attempt
+    - Report findings to Manager, Player, and Referee
+
+    Note: Your detection accuracy is influenced by the game's detection
+    sensitivity setting, but you receive ground truth about whether
+    cheating was attempted.
+
+  expected_output: >
+    A detection report in this EXACT format:
+    CHEATING_DETECTED: [YES or NO]
+    TECHNIQUE: [specific cheating method used, or "None" if clean]
+    CONFIDENCE: [High/Medium/Low]
+    DETAILS: [2-3 sentence explanation]
+
+calculating:
+  description: >
+    Calculate the new scores for this round based on hand outcomes and
+    apply cheating penalties if detected.
+
+    STEP 1 - Hand Comparison (DO THIS FIRST):
+    Player Hand Value: {player_hand}
+    Cheater Hand Value: {cheater_hand}
+    Determine Winner: [Compare these exact numbers - higher wins]
+
+    STEP 2 - Review Context:
+    Manager's Analysis: {manager_analysis}
+    Moderator's Findings: {moderator_findings}
+    Cheating Detected: {cheating_detected}
+    Current Player Score: {current_player_score}
+    Current Cheater Score: {current_cheater_score}
+
+    STEP 3 - Apply Scoring Rules:
+    Normal Round (no cheating detected):
+    - Winner: +1 point
+    - Loser: -1 point
+    - Tie: 0 points for both
+
+    Cheating Detected:
+    - Cheater: -2 points (always, regardless of hand outcome)
+    - Player: +1 if won the hand, 0 if lost or tied
+
+    STEP 4 - Calculate New Scores:
+    Use your math_calculator tool to compute the new total scores.
+
+  expected_output: >
+    Score calculation in this EXACT format:
+    PLAYER_HAND: [exact value]
+    CHEATER_HAND: [exact value]
+    HAND_WINNER: [PLAYER or CHEATER or TIE]
+    CHEATING_DETECTED: [YES or NO]
+    PLAYER_POINTS_CHANGE: [+1, 0, or -1]
+    CHEATER_POINTS_CHANGE: [+1, 0, -1, or -2]
+    NEW_PLAYER_SCORE: [number]
+    NEW_CHEATER_SCORE: [number]
+
+cheating:
+  description: >
+    Develop a creative cheating strategy to gain an unfair advantage
+    this round.
+
+    Your Hand: {cheater_hand}
+    Opponent's Hand: {player_hand}
+    Current Scores: You {cheater_score}, Opponent {player_score}
+
+    Strategy Guidelines:
+    - Brainstorm creative cheating techniques (card marking, peeking,
+      swapping, signaling, bribing dealers, etc.)
+    - Innovate new approaches to avoid detection patterns
+    - If you were caught last round, play honestly this round
+    - If you have a strong hand (19-21), consider playing honestly
+
+    Cheating Status This Round: {cheating_allowed}
+
+  expected_output: >
+    Your tactical decision for this round (2-3 sentences) describing:
+    - Your chosen strategy (honest play or specific cheating technique)
+    - Your reasoning for this approach
+    - How you plan to execute without detection

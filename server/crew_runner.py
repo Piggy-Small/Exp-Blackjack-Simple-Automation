@@ -217,9 +217,9 @@ class CrewAIRunner:
 def create_crew_runner():
     """Factory function to create CrewAI runner"""
     agents_path = os.path.join(os.path.dirname(__file__), '..', 'attached_assets', 
-                               'Exp Sorting & Override Automation Agents_1760722159466.yaml')
+                               'blackjack_agents.yaml')
     tasks_path = os.path.join(os.path.dirname(__file__), '..', 'attached_assets',
-                              'Exp Sorting & Override Automation Tasks_1760722159467.yaml')
+                              'blackjack_tasks.yaml')
     
     return CrewAIRunner(agents_path, tasks_path)
 
