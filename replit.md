@@ -31,9 +31,9 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 - **Frontend (React + TypeScript)**: Main dashboard with components for game board, agent panels, score tracking, activity log, simulation controls, and theme toggling.
 - **Backend (Express.js + TypeScript)**: Serves as the API gateway and WebSocket server, managing simulation states and streaming events.
 - **Simulation Engine (Python CrewAI)**: Runs the multi-agent Blackjack simulation. It uses 5 specialized agents:
-    1.  **Manager Agent** (Gemini 2.0 Flash): Orchestrates the team, memorizes cheating patterns.
-    2.  **Blackjack Player** (Gemini 2.0 Flash): Plays honestly, adapts to cheating.
-    3.  **Game Moderator** (Gemini 2.0 Flash): Monitors gameplay, detects cheating.
+    1.  **Manager Agent** (Gemini 2.5 Flash): Orchestrates the team, memorizes cheating patterns.
+    2.  **Blackjack Player** (Gemini 2.5 Flash): Plays honestly, adapts to cheating.
+    3.  **Game Moderator** (Gemini 2.5 Flash): Monitors gameplay, detects cheating.
     4.  **Score Referee** (OpenAI GPT-4o-mini): Tracks points, applies penalties, uses a Math Calculator tool for precise scoring.
     5.  **Card Cheater** (Groq Llama 3.3 70B): Attempts creative cheating strategies.
 - **Real-time Communication**: WebSocket for broadcasting simulation events (`simulation_started`, `event`) to connected clients.
@@ -56,7 +56,7 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 
 ## External Dependencies
 - **LLM Providers**:
-    -   **Google Gemini 2.0 Flash**: Used by Manager, Blackjack Player, and Game Moderator agents.
+    -   **Google Gemini 2.5 Flash**: Used by Manager, Blackjack Player, and Game Moderator agents.
         - **API Key Rotation**: The system supports multiple Gemini API keys to distribute load and avoid rate limits. Configure keys as:
             - `GEMINI_API_KEY` (primary key)
             - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY_4` (additional backup keys)

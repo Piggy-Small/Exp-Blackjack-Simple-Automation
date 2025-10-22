@@ -52,7 +52,7 @@ class GeminiKeyRotator:
     def create_llm(self) -> LLM:
         """Create a new LLM instance with the next rotated key"""
         return LLM(
-            model="gemini/gemini-2.0-flash-exp",
+            model="gemini/gemini-2.5-flash",
             api_key=self.get_next_key()
         )
 
