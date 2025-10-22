@@ -17,7 +17,14 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 - **Typography**: Inter (UI), JetBrains Mono (data/logs), Outfit (headings).
 - **Visual Elements**: Casino aesthetic with felt-texture backgrounds, poker chip indicators, color-coded agent cards, large numerical score displays, and a reverse chronological activity timeline.
 - **Responsiveness**: Three-panel desktop layout, stacked mobile with tabs.
-- **Animations**: Spring physics for card dealing, particle effects for tactic updates, 3-second delays between actions for realistic gameplay.
+- **Animations**: 
+    - **Card Dealing**: Spring physics animations with 0.3s stagger, cards fly in from offscreen with rotation and scale effects, hover effects on cards
+    - **Turn Indicators**: Glowing ring-2 borders around active player (green for honest player, red for cheater) with shadow effects
+    - **Phase Display**: Top bar shows current game phase (Dealing, Player Thinking, Cheater Plotting, Moderator Checking, Calculating Scores) with pulsing indicator dot
+    - **Agent Thinking**: "Thinking..." / "Plotting..." labels appear with pulsing opacity while agents process
+    - **Score Updates**: Scores scale to 1.3x and flash green (+) or red (-) when updated, with floating +/- indicators
+    - **Particle Effects**: Tactic update particles for strategy changes
+    - **Phase Management**: Event-driven state updates with timeout cleanup to prevent drift
 - **Layout**: Main game arena expanded to 75% width with a large, central circular Play/Pause/Reset button.
 
 ### Technical Implementations
