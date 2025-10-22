@@ -213,11 +213,12 @@ Current Scores: You {cheater_score}, Opponent {player_score}
                 print(f"Full traceback:", flush=True)
                 traceback.print_exc()
                 
-                # Check if it's a rate limit error
-                if "RateLimitError" in error_msg or "429" in error_msg or "quota" in error_msg.lower():
+                # Check if it's a rate limit or server overload error
+                if ("RateLimitError" in error_msg or "429" in error_msg or "quota" in error_msg.lower() or 
+                    "503" in error_msg or "overloaded" in error_msg.lower() or "UNAVAILABLE" in error_msg):
                     # Try rotating to next Gemini API key
                     if rotate_gemini_key_and_recreate_agents(runner):
-                        emit_event("agent_action", "Gemini rate limit hit - rotating to next API key...", "manager", {"round": round_num})
+                        emit_event("agent_action", "Gemini API issue detected - rotating to next API key...", "manager", {"round": round_num})
                         time.sleep(delay * 0.3)
                         
                         # Refresh agents reference to use newly created agents with rotated key
