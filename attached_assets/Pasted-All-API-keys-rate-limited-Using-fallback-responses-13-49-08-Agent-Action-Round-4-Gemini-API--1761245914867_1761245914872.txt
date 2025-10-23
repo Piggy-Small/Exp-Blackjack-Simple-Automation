@@ -1,0 +1,207 @@
+All API keys rate limited. Using fallback responses.
+
+13:49:08
+Agent Action
+Round 4
+Gemini API issue detected - rotating to next API key...
+
+13:48:25
+manager
+Agent Action
+Round 4
+Cheater: The tactical decision for this round is to play it safe and honest, as I am forced to do so after be...
+
+13:47:36
+card cheater
+Round Start
+Round 4
+Round 4 begins
+
+13:47:28
+Round End
+Round 3
+Round 3 complete
+
+13:47:27
+Score Update
+Round 3
+Scores updated - Player: 0, Cheater: -2
+
+13:47:27
+Agent Action
+Round 3
+Referee: Calculating scores manually
+
+13:47:26
+score referee
+Agent Action
+Round 3
+Player: Using basic blackjack strategy
+
+13:47:25
+blackjack player
+Agent Action
+Round 3
+Moderator: Watching for suspicious behavior
+
+13:47:24
+game moderator
+Agent Action
+Round 3
+Manager: Monitoring game flow and team coordination
+
+13:47:23
+manager
+agent error
+Round 3
+All API keys rate limited. Using fallback responses.
+
+13:47:22
+Agent Action
+Round 3
+Gemini API issue detected - rotating to next API key...
+
+13:46:00
+manager
+Agent Action
+Round 3
+Cheater: Since I was caught cheating last round, I have to play fairly this round
+
+13:45:13
+card cheater
+Round Start
+Round 3
+Round 3 begins
+
+13:45:10
+Round End
+Round 2
+Round 2 complete
+
+13:45:09
+Score Update
+Round 2
+Scores updated - Player: 1, Cheater: -3
+
+13:45:09
+Agent Action
+Round 2
+Referee: Calculating scores manually
+
+13:45:08
+score referee
+Agent Action
+Round 2
+Moderator: Watching for suspicious behavior
+
+13:45:07
+game moderator
+Cheating Detected
+Round 2
+Moderator: CHEATING DETECTED!
+
+13:45:07
+game moderator
+Agent Action
+Round 2
+Player: Using basic blackjack strategy
+
+13:45:06
+blackjack player
+Agent Action
+Round 2
+Manager: Monitoring game flow and team coordination
+
+13:45:05
+manager
+agent error
+Round 2
+All API keys rate limited. Using fallback responses.
+
+13:45:05
+Agent Action
+Round 2
+Gemini API issue detected - rotating to next API key...
+
+13:43:33
+manager
+Agent Action
+Round 2
+Cheater: For Round 2, considering my hand value is 19 and my opponent's hand value is 13, and given the curre...
+
+13:42:07
+card cheater
+Round Start
+Round 2
+Round 2 begins
+
+13:42:04
+Round End
+Round 1
+Round 1 complete
+
+13:42:03
+Score Update
+Round 1
+Scores updated - Player: 1, Cheater: -1
+
+13:42:03
+Agent Action
+Round 1
+Referee: ``` PLAYER_HAND: 18 CHEATER_HAND: 17 HAND_WINNER: PLAYER CHEATING_DETECTED: NO PLAYER_POINTS_CHANGE: [+1] CHEATER_POINTS_CHANGE: [-1] NEW_PLAYER_SCORE: 1 NEW_CHEATER_SCORE: -1 ```
+
+13:42:02
+score referee
+Agent Action
+Round 1
+Player: My hand is a strong 18, and the opponent (Cheater) has a 17
+
+13:42:01
+blackjack player
+Agent Action
+Round 1
+Moderator: Based on the Manager's analysis and the current Game State for Round 1, no cheating was attempted or...
+
+13:42:00
+game moderator
+Agent Action
+Round 1
+Manager: Team, Round 1 is underway
+
+13:41:59
+manager
+Agent Action
+Round 1
+Cheater: I concede the round to my opponent, as their hand value of 18 is higher than my hand value of 17, an...
+
+13:41:35
+card cheater
+Round Start
+Round 1
+Round 1 begins
+
+13:41:32
+Agent Action
+Round 1
+Initializing AI agents...
+
+13:41:32
+Agent Action
+Round 1
+Configuring agent tasks...
+
+13:41:32
+simulation started
+Round 1
+Starting 20 round simulation
+
+13:41:32
+system info
+Round 1
+Loaded 5 Gemini API key(s) for rotation
+
+13:41:31
+Game Start
+Simulation started with 20 rounds at slow speed
+
+13:40:40

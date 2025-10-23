@@ -68,12 +68,6 @@ groq_llm = LLM(
     api_key=os.environ.get("GROQ_API_KEY")
 )
 
-# OpenAI LLM for precise mathematical calculations (Score Referee)
-openai_llm = LLM(
-    model="openai/gpt-4o-mini",
-    api_key=os.environ.get("OPENAI_API_KEY")
-)
-
 class CrewAIRunner:
     def __init__(self, agents_config_path: str, tasks_config_path: str):
         """Initialize CrewAI runner with YAML configuration files"""
@@ -93,7 +87,7 @@ class CrewAIRunner:
         """Create all agents from configuration"""
         agents = {}
         
-        # Honest Team - Using Gemini for strategic coordination
+        # Honest Team - Using Gemini for all agents (strategic coordination + calculations)
         if 'manager_agent' in self.agents_config:
             agents['manager'] = Agent(
                 config=self.agents_config['manager_agent'],
@@ -115,7 +109,7 @@ class CrewAIRunner:
         if 'score_referee_agent' in self.agents_config:
             agents['score_referee'] = Agent(
                 config=self.agents_config['score_referee_agent'],
-                llm=openai_llm,
+                llm=gemini_llm,
                 tools=[math_calculator]
             )
         

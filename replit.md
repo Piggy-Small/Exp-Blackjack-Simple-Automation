@@ -34,7 +34,7 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
     1.  **Manager Agent** (Gemini 2.5 Flash): Orchestrates the team, memorizes cheating patterns.
     2.  **Blackjack Player** (Gemini 2.5 Flash): Plays honestly, adapts to cheating.
     3.  **Game Moderator** (Gemini 2.5 Flash): Monitors gameplay, detects cheating.
-    4.  **Score Referee** (OpenAI GPT-4o-mini): Tracks points, applies penalties, uses a Math Calculator tool for precise scoring.
+    4.  **Score Referee** (Gemini 2.5 Flash): Tracks points, applies penalties, uses a Math Calculator tool for precise scoring.
     5.  **Card Cheater** (Groq Llama 3.3 70B): Attempts creative cheating strategies.
 - **Real-time Communication**: WebSocket for broadcasting simulation events (`simulation_started`, `event`) to connected clients.
 - **API Endpoints**: `/api/simulation/start`, `/api/simulation/:id`, `/api/simulation/:id/pause`, `/api/simulation/:id/reset`.
@@ -56,16 +56,15 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 
 ## External Dependencies
 - **LLM Providers**:
-    -   **Google Gemini 2.5 Flash**: Used by Manager, Blackjack Player, and Game Moderator agents.
+    -   **Google Gemini 2.5 Flash**: Used by all honest team agents (Manager, Blackjack Player, Game Moderator, and Score Referee).
         - **API Key Rotation**: The system supports multiple Gemini API keys to distribute load and avoid rate limits. Configure keys as:
             - `GEMINI_API_KEY` (primary key)
             - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY_4` (additional backup keys)
         - On simulation start, the system emits a `system_info` event: `{"type": "system_info", "message": "Loaded X Gemini API key(s) for rotation", "metadata": {"key_count": X}}`
         - When a rate limit is hit, the system automatically rotates to the next available key and retries the round
         - If all keys are exhausted, fallback responses are used to keep the simulation running
-        - **Free tier quotas**: 50 requests/day per key (5 keys = 250 requests/day total; ~62 rounds with 4 Gemini calls per round)
-    -   **OpenAI GPT-4o-mini**: Used by the Score Referee for precise mathematical calculations (requires `OPENAI_API_KEY`).
-    -   **Groq Llama 3.3 70B**: Used by the Card Cheater agent for fast, creative tactics.
+        - **Free tier quotas**: 15 requests/minute per key (5 keys provide better distribution); Generous daily limits support extended simulations
+    -   **Groq Llama 3.3 70B**: Used by the Card Cheater agent for fast, creative tactics (requires `GROQ_API_KEY`).
 - **Frontend Framework**: React
 - **Frontend Language**: TypeScript
 - **Backend Framework**: Express.js
