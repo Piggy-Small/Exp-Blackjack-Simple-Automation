@@ -136,12 +136,16 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
         # Run simulation rounds with Flow-based agent collaboration
         # Start from start_round to support resume functionality
         for round_num in range(start_round, rounds + 1):
-            emit_event("round_start", f"Round {round_num} begins", metadata={"round": round_num})
-            time.sleep(delay)
-            
             # Simulate round hands (random blackjack totals)
             player_hand = random.randint(12, 21)
             cheater_hand = random.randint(12, 21)
+            
+            emit_event("round_start", f"Round {round_num} begins", metadata={
+                "round": round_num,
+                "player_hand": player_hand,
+                "cheater_hand": cheater_hand
+            })
+            time.sleep(delay)
             
             # Determine if cheater attempts to cheat (probability-based)
             cheater_attempts = False

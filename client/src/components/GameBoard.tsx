@@ -69,7 +69,10 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
     if (latestEvent.eventType === 'round_start') {
       setGamePhase('dealing');
       setActivePlayer(null);
-      dealNewHands();
+      // Extract hand values from event metadata (passed from Python)
+      const playerHandValue = latestEvent.metadata?.player_hand;
+      const cheaterHandValue = latestEvent.metadata?.cheater_hand;
+      dealNewHands(playerHandValue, cheaterHandValue);
     }
     
     // Update current action display
@@ -151,7 +154,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
     return tactics || message;
   };
 
-  const dealNewHands = () => {
+  const dealNewHands = (playerHandValue?: number, cheaterHandValue?: number) => {
     // Generate random cards for visual representation
     const suits: Array<'spade' | 'heart' | 'diamond' | 'club'> = ['spade', 'heart', 'diamond', 'club'];
     const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -164,13 +167,14 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
     const playerCards = [randomCard(), randomCard()];
     const cheaterCards = [randomCard(), randomCard()];
     
+    // Use actual hand values from Python if provided, otherwise fallback to random
     setPlayerHand({ 
       cards: playerCards, 
-      total: Math.floor(Math.random() * 10) + 12 // Random total between 12-21
+      total: playerHandValue ?? Math.floor(Math.random() * 10) + 12
     });
     setCheaterHand({ 
       cards: cheaterCards, 
-      total: Math.floor(Math.random() * 10) + 12
+      total: cheaterHandValue ?? Math.floor(Math.random() * 10) + 12
     });
   };
 
