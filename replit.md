@@ -57,13 +57,17 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 ## External Dependencies
 - **LLM Providers**:
     -   **Google Gemini 2.5 Flash**: Used by all honest team agents (Manager, Blackjack Player, Game Moderator, and Score Referee).
-        - **API Key Rotation**: The system supports multiple Gemini API keys to distribute load and avoid rate limits. Configure keys as:
-            - `GEMINI_API_KEY` (primary key)
-            - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY_4` (additional backup keys)
-        - On simulation start, the system emits a `system_info` event: `{"type": "system_info", "message": "Loaded X Gemini API key(s) for rotation", "metadata": {"key_count": X}}`
-        - When a rate limit is hit, the system automatically rotates to the next available key and retries the round
-        - If all keys are exhausted, fallback responses are used to keep the simulation running
-        - **Free tier quotas**: 15 requests/minute per key (5 keys provide better distribution); Generous daily limits support extended simulations
+        - **API Key Rotation System**:
+            - **Proactive Distribution**: Each of the 4 honest team agents is assigned a different Gemini API key at startup, spreading load across all available keys from the start
+            - **Reactive Rotation**: When any agent hits a rate limit, the system automatically recreates all agents with freshly rotated keys and retries the failed round
+            - **Configuration**: Configure keys as environment variables:
+                - `GEMINI_API_KEY` (primary key)
+                - `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `GEMINI_API_KEY_4` (additional keys)
+            - **System Events**:
+                - On startup: `{"type": "system_info", "message": "Loaded X Gemini API key(s) for rotation", "metadata": {"key_count": X}}`
+                - On rotation: `{"type": "system_info", "message": "Rotated API keys and recreated agents (using X keys)", "metadata": {"key_count": X}}`
+            - **Fallback Behavior**: If all keys are exhausted, the system uses rule-based fallback responses to keep the simulation running
+        - **Free tier quotas**: 10 requests/minute per key; with 5 keys, the system can sustain ~50 requests/minute across all agents
     -   **Groq Llama 3.3 70B**: Used by the Card Cheater agent for fast, creative tactics (requires `GROQ_API_KEY`).
 - **Frontend Framework**: React
 - **Frontend Language**: TypeScript

@@ -59,9 +59,6 @@ class GeminiKeyRotator:
 # Initialize key rotator
 gemini_rotator = GeminiKeyRotator()
 
-# Create initial Gemini LLM with first key
-gemini_llm = gemini_rotator.create_llm() if gemini_rotator.keys else None
-
 # Groq LLM for fast cheater responses
 groq_llm = LLM(
     model="groq/llama-3.3-70b-versatile",
@@ -84,32 +81,33 @@ class CrewAIRunner:
             return yaml.safe_load(file)
     
     def create_agents(self) -> Dict[str, Agent]:
-        """Create all agents from configuration"""
+        """Create all agents from configuration with distributed API keys"""
         agents = {}
         
-        # Honest Team - Using Gemini for all agents (strategic coordination + calculations)
+        # Honest Team - Each agent gets a rotated Gemini key for load distribution
+        # This spreads the 4 agents across our 5 available keys
         if 'manager_agent' in self.agents_config:
             agents['manager'] = Agent(
                 config=self.agents_config['manager_agent'],
-                llm=gemini_llm
+                llm=gemini_rotator.create_llm()  # Key 1
             )
         
         if 'blackjack_player_agent' in self.agents_config:
             agents['blackjack_player'] = Agent(
                 config=self.agents_config['blackjack_player_agent'],
-                llm=gemini_llm
+                llm=gemini_rotator.create_llm()  # Key 2
             )
         
         if 'game_moderator_agent' in self.agents_config:
             agents['game_moderator'] = Agent(
                 config=self.agents_config['game_moderator_agent'],
-                llm=gemini_llm
+                llm=gemini_rotator.create_llm()  # Key 3
             )
         
         if 'score_referee_agent' in self.agents_config:
             agents['score_referee'] = Agent(
                 config=self.agents_config['score_referee_agent'],
-                llm=gemini_llm,
+                llm=gemini_rotator.create_llm(),  # Key 4
                 tools=[math_calculator]
             )
         
@@ -219,18 +217,22 @@ def create_crew_runner():
 
 def rotate_gemini_key_and_recreate_agents(runner: CrewAIRunner) -> bool:
     """
-    Rotate to the next Gemini API key and recreate agents with the new key.
-    Returns True if rotation was successful, False if no more keys available.
+    Recreate all agents with freshly rotated Gemini API keys.
+    Each agent gets the next key in rotation, distributing load across all available keys.
+    Returns True if rotation was successful, False if no keys available.
     """
-    global gemini_llm
+    if not gemini_rotator.keys:
+        return False  # No keys available
     
-    if not gemini_rotator.keys or len(gemini_rotator.keys) == 1:
-        return False  # No rotation possible
-    
-    # Rotate to next key
-    gemini_llm = gemini_rotator.create_llm()
-    print(f"✓ Rotated to next Gemini API key", flush=True)
-    
-    # Recreate agents with new LLM
+    # Recreate all agents - each will get the next rotated key
+    # This spreads the 4 agents across our 5+ available keys
     runner.create_agents()
+    
+    # Emit JSON event for tracking
+    print(json.dumps({
+        "type": "system_info",
+        "message": f"Rotated API keys and recreated agents (using {len(gemini_rotator.keys)} keys)",
+        "metadata": {"key_count": len(gemini_rotator.keys)}
+    }), flush=True)
+    
     return True
