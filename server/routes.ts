@@ -75,10 +75,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               currentRound = event.metadata.round;
             }
 
-            // Track scores from score_update events
+            // Track scores from score_update events (support both camelCase and snake_case)
             if (event.type === 'score_update' && event.metadata) {
-              if (event.metadata.player_score !== undefined) playerScore = event.metadata.player_score;
-              if (event.metadata.cheater_score !== undefined) cheaterScore = event.metadata.cheater_score;
+              if (event.metadata.playerScore !== undefined) playerScore = event.metadata.playerScore;
+              else if (event.metadata.player_score !== undefined) playerScore = event.metadata.player_score;
+              
+              if (event.metadata.cheaterScore !== undefined) cheaterScore = event.metadata.cheaterScore;
+              else if (event.metadata.cheater_score !== undefined) cheaterScore = event.metadata.cheater_score;
             }
 
             // Track cheating incidents
