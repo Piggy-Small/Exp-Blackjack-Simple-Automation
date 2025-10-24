@@ -40,6 +40,8 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
 - **API Endpoints**: `/api/simulation/start`, `/api/simulation/:id`, `/api/simulation/:id/pause`, `/api/simulation/:id/reset`.
 - **Core Logic**:
     -   **100% LLM-Powered Simulation**: All agents utilize genuine LLM reasoning for strategies and calculations.
+    -   **YAML Task Definitions Used**: All agent tasks pull from `blackjack_tasks.yaml` with strategic guidelines (e.g., "If you have a strong hand (19-21), consider playing honestly")
+    -   **LLM-Driven Cheating Decisions**: The cheater's LLM output is parsed to determine if it actually decided to cheat, making the LLM's reasoning authoritative (not random probability)
     -   **CrewAI Flow-Based Orchestration**: Multi-agent collaboration using Flow architecture with @start/@listen decorators for the HONEST TEAM:
         - **Manager Coordinates** (@start): Analyzes round, provides strategic context
         - **Moderator Detects** (@listen manager): Receives Manager's analysis, detects cheating

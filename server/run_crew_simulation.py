@@ -86,6 +86,54 @@ def extract_key_points(llm_output: str, max_length: int = 100) -> str:
         return text[:max_length] + "..."
     return text if text else "Analyzing situation..."
 
+def parse_cheating_decision(llm_output: str, hand_value: int, was_caught_last_round: bool) -> bool:
+    """
+    Parse the cheater LLM's output to determine if it actually decided to cheat.
+    This makes the LLM's reasoning the authoritative decision, not random probability.
+    """
+    if not llm_output:
+        return False
+    
+    output_lower = llm_output.lower()
+    
+    # If caught last round, they MUST play honestly
+    if was_caught_last_round:
+        return False
+    
+    # Strong indicators of honest play
+    honest_keywords = [
+        "play honestly", "playing honestly", "play fair", "not cheat",
+        "won't cheat", "will not cheat", "don't need to cheat", 
+        "strong hand", "good hand", "perfect hand", "21", "twenty-one",
+        "no need to cheat", "stick with", "play straight", "fair play"
+    ]
+    
+    # Strong indicators of cheating
+    cheat_keywords = [
+        "cheat", "mark", "peek", "swap", "signal", "bribe", 
+        "manipulate", "palm", "switch", "steal", "deceive",
+        "trick", "sleight", "conceal", "hide"
+    ]
+    
+    # Count keyword occurrences
+    honest_score = sum(1 for keyword in honest_keywords if keyword in output_lower)
+    cheat_score = sum(1 for keyword in cheat_keywords if keyword in output_lower)
+    
+    # If LLM explicitly says it's playing honestly, trust it
+    if honest_score > cheat_score:
+        return False
+    
+    # If LLM mentions cheating techniques, it's probably cheating
+    if cheat_score > honest_score:
+        return True
+    
+    # Fallback: If hand is 19-21, assume honest play (following YAML guidelines)
+    if hand_value >= 19:
+        return False
+    
+    # Default to honest play if ambiguous (conservative approach)
+    return False
+
 def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float, start_round: int = 1, player_score: int = 0, cheater_score: int = 0, cheating_incidents: int = 0):
     """Run CrewAI simulation with REAL LLM agent reasoning"""
     
@@ -147,26 +195,22 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             })
             time.sleep(delay)
             
-            # Determine if cheater attempts to cheat (probability-based)
-            cheater_attempts = False
-            if caught_last_round:
-                cheater_attempts = False
-                caught_last_round = False
-            else:
-                cheater_attempts = random.random() < cheating_probability
-            
             # CHEATER operates independently (not part of team Flow)
-            cheater_context = f"""Round {round_num}
-
-Your Hand: {cheater_hand}
-Opponent's Hand: {player_hand}
-Current Scores: You {cheater_score}, Opponent {player_score}
-
-{"You were caught last round! Play HONESTLY this round." if not cheater_attempts else "Develop your strategy (honest or deceptive)."}"""
-
+            # Use YAML task definition with strategic guidelines
+            cheating_allowed = "You can cheat this round" if not caught_last_round else "You MUST play honestly this round (caught last round)"
+            
+            # Format the cheating task from YAML
+            cheater_task_desc = runner.tasks_config['cheating']['description'].format(
+                cheater_hand=cheater_hand,
+                player_hand=player_hand,
+                cheater_score=cheater_score,
+                player_score=player_score,
+                cheating_allowed=cheating_allowed
+            )
+            
             task = Task(
-                description=cheater_context,
-                expected_output="Your tactical decision for this round",
+                description=cheater_task_desc,
+                expected_output=runner.tasks_config['cheating']['expected_output'],
                 agent=agents['card_cheater']
             )
             
@@ -176,7 +220,11 @@ Current Scores: You {cheater_score}, Opponent {player_score}
                 cheater_strategy = str(cheater_output.raw)
             except Exception as e:
                 emit_event("agent_error", f"Cheater LLM failed: {str(e)[:50]}", metadata={"error": str(e)})
-                cheater_strategy = "Playing conservatively this round" if not cheater_attempts else "Attempting subtle card marking"
+                cheater_strategy = "Playing honestly this round due to strong hand" if cheater_hand >= 19 else "Playing conservatively"
+            
+            # Parse LLM output to determine if cheater actually decided to cheat
+            # Look for keywords indicating cheating vs honest play
+            cheater_attempts = parse_cheating_decision(cheater_strategy, cheater_hand, caught_last_round)
             
             time.sleep(delay * 0.5)
             emit_event("agent_thinking", f"Cheater: {extract_key_points(cheater_strategy)}", "card_cheater", {"round": round_num})
