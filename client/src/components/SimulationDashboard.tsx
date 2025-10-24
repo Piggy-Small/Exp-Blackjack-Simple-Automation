@@ -64,11 +64,11 @@ export function SimulationDashboard() {
       if (event.eventType === 'score_update' && event.metadata) {
         setGameState(prev => ({
           ...prev,
-          currentRound: event.roundNumber || prev.currentRound,
-          playerScore: event.metadata.playerScore || prev.playerScore,
-          cheaterScore: event.metadata.cheaterScore || prev.cheaterScore,
-          cheatingIncidents: event.metadata.cheatingIncidents || prev.cheatingIncidents,
-          playerCheatingIncidents: event.metadata.playerCheatingIncidents || prev.playerCheatingIncidents
+          currentRound: event.roundNumber ?? prev.currentRound,
+          playerScore: event.metadata.playerScore ?? prev.playerScore,
+          cheaterScore: event.metadata.cheaterScore ?? prev.cheaterScore,
+          cheatingIncidents: event.metadata.cheatingIncidents ?? prev.cheatingIncidents,
+          playerCheatingIncidents: event.metadata.playerCheatingIncidents ?? prev.playerCheatingIncidents
         }));
       }
       
