@@ -241,7 +241,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             # Execute Flow - honest team collaborates (Manager → Moderator → Player → Referee)
             try:
-                flow = create_round_flow(agents, round_data)
+                flow = create_round_flow(agents, round_data, runner.tasks_config)
                 with suppress_crewai_output():
                     result = flow.kickoff()
                 
@@ -278,7 +278,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                         
                         # Retry Flow execution with rotated key
                         try:
-                            flow = create_round_flow(agents, round_data)
+                            flow = create_round_flow(agents, round_data, runner.tasks_config)
                             with suppress_crewai_output():
                                 result = flow.kickoff()
                             
@@ -369,6 +369,9 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                     "detection": True
                 })
                 time.sleep(delay * 0.6)
+            else:
+                # Reset caught_last_round if no cheating detected this round
+                caught_last_round = False
             
             # Referee commentary
             time.sleep(delay * 0.5)

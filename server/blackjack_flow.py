@@ -59,16 +59,18 @@ class BlackjackRoundFlow(Flow[RoundState]):
     Orchestrates a single Blackjack round with multi-agent collaboration
     """
     
-    def __init__(self, agents: dict):
+    def __init__(self, agents: dict, tasks_config: dict):
         """
-        Initialize flow with pre-configured agents
+        Initialize flow with pre-configured agents and task definitions
         
         Args:
             agents: Dictionary containing honest team agents (manager, blackjack_player, 
                    game_moderator, score_referee). Cheater operates independently.
+            tasks_config: YAML task definitions loaded from blackjack_tasks.yaml
         """
         super().__init__()
         self.agents = agents
+        self.tasks_config = tasks_config
     
     @start()
     def manager_coordinates_round(self):
@@ -76,21 +78,18 @@ class BlackjackRoundFlow(Flow[RoundState]):
         Step 1: Manager analyzes the round and coordinates the team
         Provides strategic context for other agents
         """
-        context = f"""You are coordinating Round {self.state.round_num}.
-        
-Current Situation:
-- Player hand: {self.state.player_hand}
-- Cheater hand: {self.state.cheater_hand}
-- Player score: {self.state.current_player_score}
-- Cheater score: {self.state.current_cheater_score}
-- Cheating attempted: {"YES" if self.state.cheating_attempted else "NO"}
-
-Provide a brief strategic analysis to guide your team (Moderator, Player, Referee).
-Focus on: What should the team watch for? Any patterns emerging?"""
+        # Use YAML task definition
+        task_desc = self.tasks_config['managing']['description'].format(
+            round_num=self.state.round_num,
+            current_player_score=self.state.current_player_score,
+            current_cheater_score=self.state.current_cheater_score,
+            player_hand=self.state.player_hand,
+            cheater_hand=self.state.cheater_hand
+        )
 
         task = Task(
-            description=context,
-            expected_output="Brief strategic coordination message for the team",
+            description=task_desc,
+            expected_output=self.tasks_config['managing']['expected_output'],
             agent=self.agents['manager']
         )
         
@@ -110,21 +109,17 @@ Focus on: What should the team watch for? Any patterns emerging?"""
         """
         Step 2: Moderator checks for cheating, informed by Manager's analysis
         """
-        context = f"""Round {manager_output['round_num']} - Cheating Detection
-
-Manager's Analysis: {manager_output['manager_analysis']}
-
-Game State:
-- Player hand: {self.state.player_hand}
-- Cheater hand: {self.state.cheater_hand}
-- Cheating was attempted: {"YES" if self.state.cheating_attempted else "NO"}
-
-Based on the Manager's guidance, assess if cheating occurred.
-If cheating was attempted, did you detect it? Provide your findings."""
+        # Use YAML task definition
+        task_desc = self.tasks_config['moderating']['description'].format(
+            round_num=manager_output['round_num'],
+            cheating_attempted="YES" if self.state.cheating_attempted else "NO",
+            player_hand=self.state.player_hand,
+            cheater_hand=self.state.cheater_hand
+        )
 
         task = Task(
-            description=context,
-            expected_output="Cheating detection findings (detected or not detected)",
+            description=task_desc,
+            expected_output=self.tasks_config['moderating']['expected_output'],
             agent=self.agents['game_moderator']
         )
         
@@ -134,8 +129,14 @@ If cheating was attempted, did you detect it? Provide your findings."""
         findings = str(output.raw)
         self.state.moderator_findings = findings
         
-        # Parse detection result (simplified - in real scenario, use more robust parsing)
-        detected = "detected" in findings.lower() and "not detected" not in findings.lower()
+        # Parse YAML format output: "CHEATING_DETECTED: YES" or "CHEATING_DETECTED: NO"
+        import re
+        detected_match = re.search(r'CHEATING_DETECTED:\s*(YES|NO)', findings, re.IGNORECASE)
+        if detected_match:
+            detected = detected_match.group(1).upper() == "YES"
+        else:
+            # Fallback to keyword search if format doesn't match
+            detected = "cheating_detected: yes" in findings.lower() or ("detected" in findings.lower() and "not detected" not in findings.lower())
         self.state.cheating_detected = detected
         
         return {
@@ -149,20 +150,17 @@ If cheating was attempted, did you detect it? Provide your findings."""
         """
         Step 3: Player develops strategy based on Manager coordination + Moderator findings
         """
-        context = f"""Round {self.state.round_num} - Your Turn
-
-Manager's Guidance: {moderator_output['manager_analysis']}
-Moderator's Findings: {moderator_output['findings']}
-
-Your Hand: {self.state.player_hand}
-Opponent's Hand: {self.state.cheater_hand}
-Current Scores: You {self.state.current_player_score}, Opponent {self.state.current_cheater_score}
-
-Develop your strategy for this round. How do you respond?"""
+        # Use YAML task definition
+        task_desc = self.tasks_config['playing']['description'].format(
+            player_hand=self.state.player_hand,
+            cheater_hand=self.state.cheater_hand,
+            manager_analysis=moderator_output['manager_analysis'],
+            moderator_findings=moderator_output['findings']
+        )
 
         task = Task(
-            description=context,
-            expected_output="Your strategic response for this round",
+            description=task_desc,
+            expected_output=self.tasks_config['playing']['expected_output'],
             agent=self.agents['blackjack_player']
         )
         
@@ -179,46 +177,20 @@ Develop your strategy for this round. How do you respond?"""
         """
         Step 4: Referee calculates scores with full context from Manager + Moderator
         """
-        context = f"""Calculate scores for Round {self.state.round_num}
-
-STEP 1 - Hand Comparison (DO THIS FIRST):
-Player Hand Value: {self.state.player_hand}
-Cheater Hand Value: {self.state.cheater_hand}
-Determine Winner: Compare these exact numbers - higher value wins
-
-STEP 2 - Review Context:
-Manager's Analysis: {moderator_output['manager_analysis']}
-Moderator's Findings: {moderator_output['findings']}
-Cheating Detected: {"YES" if moderator_output['detected'] else "NO"}
-Current Player Score: {self.state.current_player_score}
-Current Cheater Score: {self.state.current_cheater_score}
-
-STEP 3 - Apply Scoring Rules:
-Normal Round (no cheating detected):
-- Winner: +1 point
-- Loser: -1 point
-- Tie: 0 points for both
-
-Cheating Detected:
-- Cheater: -2 points (always, regardless of hand outcome)
-- Player: +1 if won the hand, 0 if lost or tied
-
-STEP 4 - Calculate New Scores:
-Use your math_calculator tool to compute the new total scores.
-
-Provide answer in EXACT format:
-PLAYER_HAND: {self.state.player_hand}
-CHEATER_HAND: {self.state.cheater_hand}
-HAND_WINNER: [PLAYER or CHEATER or TIE]
-CHEATING_DETECTED: {"YES" if moderator_output['detected'] else "NO"}
-PLAYER_POINTS_CHANGE: [+1, 0, or -1]
-CHEATER_POINTS_CHANGE: [+1, 0, -1, or -2]
-NEW_PLAYER_SCORE: [number]
-NEW_CHEATER_SCORE: [number]"""
+        # Use YAML task definition
+        task_desc = self.tasks_config['calculating']['description'].format(
+            player_hand=self.state.player_hand,
+            cheater_hand=self.state.cheater_hand,
+            manager_analysis=moderator_output['manager_analysis'],
+            moderator_findings=moderator_output['findings'],
+            cheating_detected="YES" if moderator_output['detected'] else "NO",
+            current_player_score=self.state.current_player_score,
+            current_cheater_score=self.state.current_cheater_score
+        )
 
         task = Task(
-            description=context,
-            expected_output="Score calculations in exact format with PLAYER_HAND, CHEATER_HAND, HAND_WINNER, CHEATING_DETECTED, PLAYER_POINTS_CHANGE, CHEATER_POINTS_CHANGE, NEW_PLAYER_SCORE, NEW_CHEATER_SCORE",
+            description=task_desc,
+            expected_output=self.tasks_config['calculating']['expected_output'],
             agent=self.agents['score_referee']
         )
         
@@ -282,18 +254,19 @@ NEW_CHEATER_SCORE: [number]"""
         }
 
 
-def create_round_flow(agents: dict, round_data: dict) -> BlackjackRoundFlow:
+def create_round_flow(agents: dict, round_data: dict, tasks_config: dict) -> BlackjackRoundFlow:
     """
     Factory function to create and configure a BlackjackRoundFlow
     
     Args:
         agents: Dictionary of all 5 agents
         round_data: Game state for the round
+        tasks_config: YAML task definitions
     
     Returns:
         Configured BlackjackRoundFlow instance
     """
-    flow = BlackjackRoundFlow(agents)
+    flow = BlackjackRoundFlow(agents, tasks_config)
     
     # Initialize state with round data
     flow.state.round_num = round_data.get('round_num', 1)
