@@ -357,7 +357,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               {/* Player Strategy */}
               {status !== 'idle' && (
                 <motion.div 
-                  className="pt-4 border-t min-h-[80px] relative"
+                  className="pt-4 border-t min-h-[80px] max-h-[120px] relative overflow-y-auto"
                   animate={currentAgent === 'blackjack_player' ? { backgroundColor: ['transparent', 'hsl(var(--primary) / 0.05)', 'transparent'] } : {}}
                   transition={{ duration: 0.8 }}
                 >
@@ -376,7 +376,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                     )}
                   </p>
                   <motion.p 
-                    className="text-sm leading-relaxed"
+                    className="text-xs leading-relaxed break-words"
                     animate={showPlayerParticles ? { scale: [1, 1.02, 1] } : {}}
                     transition={{ duration: 0.5 }}
                   >
@@ -547,7 +547,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
               {/* Cheater Strategy */}
               {status !== 'idle' && (
                 <motion.div 
-                  className="pt-4 border-t min-h-[80px] relative"
+                  className="pt-4 border-t min-h-[80px] max-h-[120px] relative overflow-y-auto"
                   animate={currentAgent === 'card_cheater' ? { backgroundColor: ['transparent', 'hsl(var(--destructive) / 0.05)', 'transparent'] } : {}}
                   transition={{ duration: 0.8 }}
                 >
@@ -566,7 +566,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
                     )}
                   </p>
                   <motion.p 
-                    className="text-sm leading-relaxed"
+                    className="text-xs leading-relaxed break-words"
                     animate={showCheaterParticles ? { scale: [1, 1.02, 1] } : {}}
                     transition={{ duration: 0.5 }}
                   >

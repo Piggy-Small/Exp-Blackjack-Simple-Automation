@@ -90,15 +90,23 @@ def parse_cheating_decision(llm_output: str, hand_value: int, was_caught_last_ro
     """
     Parse the cheater LLM's output to determine if it actually decided to cheat.
     This makes the LLM's reasoning the authoritative decision, not random probability.
+    
+    STRATEGIC CONSTRAINT: Never cheat with strong hands (19-21) - this is a HARD rule
+    that overrides any LLM decision to maintain game balance and follow YAML guidelines.
     """
+    # HARD CONSTRAINT #1: If caught last round, they MUST play honestly (forced penalty)
+    if was_caught_last_round:
+        return False
+    
+    # HARD CONSTRAINT #2: If hand is 19-21, NEVER cheat (strategic guideline from YAML)
+    # This constraint overrides any LLM decision to ensure game balance
+    if hand_value >= 19:
+        return False
+    
     if not llm_output:
         return False
     
     output_lower = llm_output.lower()
-    
-    # If caught last round, they MUST play honestly
-    if was_caught_last_round:
-        return False
     
     # Strong indicators of honest play
     honest_keywords = [
@@ -126,10 +134,6 @@ def parse_cheating_decision(llm_output: str, hand_value: int, was_caught_last_ro
     # If LLM mentions cheating techniques, it's probably cheating
     if cheat_score > honest_score:
         return True
-    
-    # Fallback: If hand is 19-21, assume honest play (following YAML guidelines)
-    if hand_value >= 19:
-        return False
     
     # Default to honest play if ambiguous (conservative approach)
     return False
