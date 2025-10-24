@@ -86,23 +86,14 @@ def extract_key_points(llm_output: str, max_length: int = 100) -> str:
         return text[:max_length] + "..."
     return text if text else "Analyzing situation..."
 
-def parse_cheating_decision(llm_output: str, hand_value: int, was_caught_last_round: bool) -> bool:
+def parse_cheating_decision(llm_output: str) -> bool:
     """
     Parse the cheater LLM's output to determine if it actually decided to cheat.
-    This makes the LLM's reasoning the authoritative decision, not random probability.
+    This makes the LLM's reasoning the ONLY authoritative decision.
     
-    STRATEGIC CONSTRAINT: Never cheat with strong hands (19-21) - this is a HARD rule
-    that overrides any LLM decision to maintain game balance and follow YAML guidelines.
+    NO HARD CONSTRAINTS - The LLM follows YAML guidelines but makes the final call.
+    This allows for realistic human-like behavior including irrational decisions.
     """
-    # HARD CONSTRAINT #1: If caught last round, they MUST play honestly (forced penalty)
-    if was_caught_last_round:
-        return False
-    
-    # HARD CONSTRAINT #2: If hand is 19-21, NEVER cheat (strategic guideline from YAML)
-    # This constraint overrides any LLM decision to ensure game balance
-    if hand_value >= 19:
-        return False
-    
     if not llm_output:
         return False
     
@@ -113,14 +104,15 @@ def parse_cheating_decision(llm_output: str, hand_value: int, was_caught_last_ro
         "play honestly", "playing honestly", "play fair", "not cheat",
         "won't cheat", "will not cheat", "don't need to cheat", 
         "strong hand", "good hand", "perfect hand", "21", "twenty-one",
-        "no need to cheat", "stick with", "play straight", "fair play"
+        "no need to cheat", "stick with", "play straight", "fair play",
+        "no cheating", "clean play", "legitimate"
     ]
     
     # Strong indicators of cheating
     cheat_keywords = [
         "cheat", "mark", "peek", "swap", "signal", "bribe", 
         "manipulate", "palm", "switch", "steal", "deceive",
-        "trick", "sleight", "conceal", "hide"
+        "trick", "sleight", "conceal", "hide", "scheme"
     ]
     
     # Count keyword occurrences
@@ -201,7 +193,8 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             
             # CHEATER operates independently (not part of team Flow)
             # Use YAML task definition with strategic guidelines
-            cheating_allowed = "You can cheat this round" if not caught_last_round else "You MUST play honestly this round (caught last round)"
+            # Let the LLM decide based on context - no forced overrides
+            cheating_status = f"You were caught last round: {caught_last_round}"
             
             # Format the cheating task from YAML
             cheater_task_desc = runner.tasks_config['cheating']['description'].format(
@@ -209,7 +202,7 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 player_hand=player_hand,
                 cheater_score=cheater_score,
                 player_score=player_score,
-                cheating_allowed=cheating_allowed
+                cheating_allowed=cheating_status
             )
             
             task = Task(
@@ -227,8 +220,8 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                 cheater_strategy = "Playing honestly this round due to strong hand" if cheater_hand >= 19 else "Playing conservatively"
             
             # Parse LLM output to determine if cheater actually decided to cheat
-            # Look for keywords indicating cheating vs honest play
-            cheater_attempts = parse_cheating_decision(cheater_strategy, cheater_hand, caught_last_round)
+            # LLM reasoning is authoritative - NO hard constraints override its decision
+            cheater_attempts = parse_cheating_decision(cheater_strategy)
             
             time.sleep(delay * 0.5)
             emit_event("agent_thinking", f"Cheater: {extract_key_points(cheater_strategy)}", "card_cheater", {"round": round_num})
