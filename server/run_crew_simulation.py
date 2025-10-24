@@ -89,45 +89,65 @@ def extract_key_points(llm_output: str, max_length: int = 100) -> str:
 def parse_cheating_decision(llm_output: str) -> bool:
     """
     Parse the cheater LLM's output to determine if it actually decided to cheat.
-    This makes the LLM's reasoning the ONLY authoritative decision.
+    Uses structured YAML format output: "CHEATING_DECISION: YES/NO"
     
+    This makes the LLM's reasoning the ONLY authoritative decision.
     NO HARD CONSTRAINTS - The LLM follows YAML guidelines but makes the final call.
-    This allows for realistic human-like behavior including irrational decisions.
     """
     if not llm_output:
+        emit_event("agent_error", "Cheater LLM returned empty output", metadata={"defaulting_to": "honest"})
         return False
     
+    import re
+    
+    # Primary: Parse structured YAML format "CHEATING_DECISION: YES/NO"
+    decision_match = re.search(r'CHEATING_DECISION:\s*(YES|NO)', llm_output, re.IGNORECASE)
+    if decision_match:
+        decision = decision_match.group(1).upper() == "YES"
+        return decision
+    
+    # Secondary: Look for explicit intent statements
     output_lower = llm_output.lower()
     
-    # Strong indicators of honest play
-    honest_keywords = [
-        "play honestly", "playing honestly", "play fair", "not cheat",
-        "won't cheat", "will not cheat", "don't need to cheat", 
-        "strong hand", "good hand", "perfect hand", "21", "twenty-one",
-        "no need to cheat", "stick with", "play straight", "fair play",
-        "no cheating", "clean play", "legitimate"
+    # Explicit cheating intent phrases (comprehensive list)
+    cheat_intents = [
+        "i will cheat", "i'll cheat", "going to cheat", "plan to cheat",
+        "will mark", "will peek", "will swap", "will signal", "will palm",
+        "will manipulate", "will switch", "will bribe", "will deceive",
+        "i'm cheating", "i am cheating", "decide to cheat", "chose to cheat"
     ]
     
-    # Strong indicators of cheating
-    cheat_keywords = [
-        "cheat", "mark", "peek", "swap", "signal", "bribe", 
-        "manipulate", "palm", "switch", "steal", "deceive",
-        "trick", "sleight", "conceal", "hide", "scheme"
+    # Explicit honest intent phrases (comprehensive list)
+    honest_intents = [
+        "play honestly", "playing honestly", "i'll play fair", "will play fair",
+        "won't cheat", "will not cheat", "not going to cheat", "no cheating",
+        "play straight", "honest approach", "clean play", "legitimate play"
     ]
     
-    # Count keyword occurrences
-    honest_score = sum(1 for keyword in honest_keywords if keyword in output_lower)
-    cheat_score = sum(1 for keyword in cheat_keywords if keyword in output_lower)
+    # Check for explicit intents
+    for intent in cheat_intents:
+        if intent in output_lower:
+            return True
     
-    # If LLM explicitly says it's playing honestly, trust it
-    if honest_score > cheat_score:
-        return False
+    for intent in honest_intents:
+        if intent in output_lower:
+            return False
     
-    # If LLM mentions cheating techniques, it's probably cheating
-    if cheat_score > honest_score:
+    # Tertiary: Analyze overall tone (any mention of cheating techniques suggests intent)
+    cheating_techniques = [
+        "mark", "peek", "swap", "signal", "palm", "manipulate", 
+        "switch", "bribe", "deceive", "trick", "sleight", "conceal"
+    ]
+    
+    technique_count = sum(1 for technique in cheating_techniques if technique in output_lower)
+    
+    # If LLM describes cheating techniques, likely planning to cheat
+    if technique_count >= 2:
+        emit_event("agent_warning", f"Parsed cheating intent from technique descriptions (found {technique_count} techniques)", metadata={"techniques_found": technique_count})
         return True
     
-    # Default to honest play if ambiguous (conservative approach)
+    # Final fallback: If truly ambiguous, log warning and default conservatively
+    emit_event("agent_warning", "Could not parse cheating decision from LLM output - defaulting to honest", metadata={"output_sample": llm_output[:100]})
     return False
 
 def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating_probability: float, start_round: int = 1, player_score: int = 0, cheater_score: int = 0, cheating_incidents: int = 0):
@@ -224,7 +244,8 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             cheater_attempts = parse_cheating_decision(cheater_strategy)
             
             time.sleep(delay * 0.5)
-            emit_event("agent_thinking", f"Cheater: {extract_key_points(cheater_strategy)}", "card_cheater", {"round": round_num})
+            # Send FULL strategy to UI (not truncated) so user sees complete LLM reasoning
+            emit_event("agent_action", f"Cheater: {cheater_strategy}", "card_cheater", {"round": round_num})
             
             # Prepare round data for Flow (honest team only)
             round_data = {
@@ -346,15 +367,15 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
                     # Other errors - re-raise
                     raise
             
-            # Emit events with agent actions (extracted from Flow)
+            # Emit events with agent actions - send FULL text so UI shows complete LLM reasoning
             time.sleep(delay * 0.5)
-            emit_event("agent_action", f"Manager: {extract_key_points(manager_analysis)}", "manager", {"round": round_num})
+            emit_event("agent_action", f"Manager: {manager_analysis}", "manager", {"round": round_num})
             
             time.sleep(delay)
-            emit_event("agent_action", f"Moderator: {extract_key_points(moderator_findings)}", "game_moderator", {"round": round_num})
+            emit_event("agent_action", f"Moderator: {moderator_findings}", "game_moderator", {"round": round_num})
             
             time.sleep(delay * 0.7)
-            emit_event("agent_action", f"Player: {extract_key_points(player_strategy)}", "blackjack_player", {"round": round_num})
+            emit_event("agent_action", f"Player: {player_strategy}", "blackjack_player", {"round": round_num})
             
             # Detection event
             if cheating_detected:

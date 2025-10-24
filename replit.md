@@ -52,10 +52,7 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
     -   **Shared State Management**: RoundState (Pydantic model) persists manager_analysis and moderator_findings for downstream agents
     -   **LLM-Based Score Calculations**: Referee uses a `math_calculator` tool and LLM reasoning to compute scores, receiving full game state each round.
     -   **Genuine LLM-Generated Strategies**: Agent strategies displayed in the UI are actual LLM outputs from Gemini & Groq.
-    -   **LLM-Driven Cheating Decisions with Strategic Constraints**: The cheater's behavior is determined by actual LLM reasoning parsed from its output, not random probability. However, two HARD CONSTRAINTS override LLM decisions:
-        1. **Caught Last Round**: Must play honestly (forced penalty)
-        2. **Strong Hand (19-21)**: Never cheat (strategic guideline from YAML)
-        - These constraints enforce game balance and ensure the cheater follows strategic guidelines from `blackjack_tasks.yaml`
+    -   **100% LLM-Driven Decisions**: The cheater's behavior is determined by actual LLM reasoning using structured YAML output (`CHEATING_DECISION: YES/NO`), not random probability or system overrides. The LLM follows YAML strategic guidelines ("If caught last round, play honestly" and "If strong hand 19-21, consider playing honestly") but makes the final authoritative decision, allowing for realistic human-like behavior including irrational choices.
     -   **UI Strategy Display**: Full strategy text is visible with:
         - Smaller font (`text-xs`) to fit more content
         - Scrollable containers (`max-h-[120px] overflow-y-auto`) for long text

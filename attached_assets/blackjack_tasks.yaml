@@ -136,7 +136,7 @@ cheating:
     Cheating Status This Round: {cheating_allowed}
 
   expected_output: >
-    Your tactical decision for this round (2-3 sentences) describing:
-    - Your chosen strategy (honest play or specific cheating technique)
-    - Your reasoning for this approach
-    - How you plan to execute without detection
+    Your tactical decision in this EXACT format:
+    CHEATING_DECISION: [YES or NO]
+    STRATEGY: [2-3 sentence description of your chosen approach]
+    REASONING: [Why you chose this tactic]
