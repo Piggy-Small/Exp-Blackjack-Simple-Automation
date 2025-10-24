@@ -52,7 +52,14 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
     -   **Shared State Management**: RoundState (Pydantic model) persists manager_analysis and moderator_findings for downstream agents
     -   **LLM-Based Score Calculations**: Referee uses a `math_calculator` tool and LLM reasoning to compute scores, receiving full game state each round.
     -   **Genuine LLM-Generated Strategies**: Agent strategies displayed in the UI are actual LLM outputs from Gemini & Groq.
-    -   **Cheating Mechanics**: Probability-based cheating with a cooldown period after being caught.
+    -   **LLM-Driven Cheating Decisions with Strategic Constraints**: The cheater's behavior is determined by actual LLM reasoning parsed from its output, not random probability. However, two HARD CONSTRAINTS override LLM decisions:
+        1. **Caught Last Round**: Must play honestly (forced penalty)
+        2. **Strong Hand (19-21)**: Never cheat (strategic guideline from YAML)
+        - These constraints enforce game balance and ensure the cheater follows strategic guidelines from `blackjack_tasks.yaml`
+    -   **UI Strategy Display**: Full strategy text is visible with:
+        - Smaller font (`text-xs`) to fit more content
+        - Scrollable containers (`max-h-[120px] overflow-y-auto`) for long text
+        - Word wrapping (`break-words`) to prevent overflow
     -   **Error Handling**: Robust error handling with structured `agent_error` events and graceful fallbacks for LLM failures.
     -   **Process Management**: Python subprocess for CrewAI, managed via SIGTERM for graceful pause/reset.
 
