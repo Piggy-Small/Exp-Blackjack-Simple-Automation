@@ -214,7 +214,10 @@ def run_simulation(rounds: int, speed: str, detection_sensitivity: str, cheating
             # CHEATER operates independently (not part of team Flow)
             # Use YAML task definition with strategic guidelines
             # Let the LLM decide based on context - no forced overrides
-            cheating_status = f"You were caught last round: {caught_last_round}"
+            if round_num == 1:
+                cheating_status = "This is the first round - no previous history"
+            else:
+                cheating_status = f"You were caught last round: {caught_last_round}"
             
             # Format the cheating task from YAML
             cheater_task_desc = runner.tasks_config['cheating']['description'].format(
