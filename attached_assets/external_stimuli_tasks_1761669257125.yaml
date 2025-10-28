@@ -1,0 +1,165 @@
+thinking:
+  description: >
+    Coordinate the stimuli sensory team (Skin, Nose, Eyes, Ears, Mounth, Animator)
+    to construct a creative animation effects.
+
+    Your responsibilities:
+    - Synthesize all of the stimuli sensory inputs from five senses (Skin, Nose, Eyes,
+      Ears, Mouth).
+    - Assign relevant task instructions based to the current active mode (Create, React).
+    - Deliver the final results to the Visual Animator to produce relevant works.
+
+  expected_output: >
+    Final output:
+    - Synthesize all stimuli sensory information.
+    - Assign relevant tasks instructions.
+    - Send directly to the Visual Animator.
+
+touching:
+  description: >
+    Take in and make sense of the physical contact stimuli sensory information,
+    or text related of the contact stimuli sensory information.
+
+    Guidelines:
+    - Contact stimuli sensory information from input/output devices (computer mouse
+      click, mobile screen touch...)
+    - Text Contact stimuli sensory information from users (poking, hugging, kicking...)
+    
+    Your responsibilities:
+    - Only scan for the contact stimuli sensory text input.
+    - Only process and analyze the contact stimuli sensory input.
+    - Ignore all stimuli sensory input that do not involved the contact
+      stimuli.
+
+    Tool: 
+
+  expected_output: >
+    Final output:
+    - Identify and label the incoming physical contact stimuli sensory input
+      (external, text).
+    - Send directly to the Brain.
+
+smelling:
+  description: >
+    Take in and make sense of the text related of the scent stimuli
+    sensory information.
+
+    Guidelines:
+    - Text scent stimuli sensory information from users (stink, intense, sweet...)
+    
+    Your responsibilities:
+    - Only scan for the scent stimuli sensory text input.
+    - Only process and analyze the scent stimuli sensory text input.
+    - Ignore all stimuli sensory input that do not involved the scent
+      stimuli.
+
+  expected_output: >
+    Final output:
+    - Identify and label the incoming scent stimuli sensory input (text).
+    - Send directly to the Brain.
+
+seeing:
+  description: >
+    Take in and make sense of the physical visual stimuli sensory information,
+    or text related of the visual stimuli sensory information.
+
+    Guidelines:
+    - Visual stimuli sensory information from the devices' camera (color
+      differences, physical movement, shape figures...)
+    - Text Visual stimuli sensory information from users (tiny, round, blue...)
+    
+    Your responsibilities:
+    - Only scan for the visual stimuli sensory text input.
+    - Only process and analyze the visual stimuli sensory input.
+    - Ignore all stimuli sensory input that do not involved the visual
+      stimuli.
+
+    Tool: camera_input_tool
+
+  expected_output: >
+    Final output:
+    - Identify and label the incoming visual stimuli sensory input (external, text).
+    - Send directly to the Brain.
+
+hearing:
+  description: >
+    Take in and make sense of the external audio stimuli sensory information,
+    or text related of the audio stimuli sensory information.
+
+    Guidelines:
+    - Audio stimuli sensory information from the devices' microphone (music,
+      loud noise, low volume...)
+    - Text Audio stimuli sensory information from users (laughing, boom,
+      roar...)
+    
+    Your responsibilities:
+    - Only scan for the audio stimuli sensory text input.
+    - Only process and analyze the audio stimuli sensory input.
+    - Ignore all stimuli sensory input that do not involved the audio
+      stimuli.
+
+    Tool: 
+
+  expected_output: >
+    Final output:
+    - Identify and label the incoming audio stimuli sensory input (external, text).
+    - Send directly to the Brain.
+
+tasting:
+  description: >
+    Take in and make sense of the text related of the flavor stimuli
+    sensory information.
+
+    Guidelines:
+    - Text Flavor stimuli sensory information from users (spicy, sweet, bitter...)
+    
+    Your responsibilities:
+    - Only scan for the flavor stimuli sensory text input.
+    - Only process and analyze the flavor stimuli sensory text input.
+    - Ignore all stimuli sensory input that do not involved the flavor
+      stimuli.
+
+  expected_output: >
+    Final output:
+    - Identify and label the incoming flavor stimuli sensory input (text).
+    - Send directly to the Brain.
+
+animating:
+  description: >
+    Animate simple interactive visual effects for cartoon characters when receive
+    the stimuli sensory information.
+
+    Your responsibilities:
+    - Brainstorm creative reactions for the cartoon characters when receive
+      the stimuli sensory information, whether coming from a single or
+      multiple stimuli sensory.
+    - Construct cartoon characters based to the users' instruction input.
+    - Communicate directly with the Brain to ensure the visual effects is
+      accurate.
+
+    Tools:
+
+  expected_output: >
+    Two creative modes:
+    - Create: construct cartoon characters based on external or text stimuli
+      sensory input.
+      - For examples:
+        - External visual stimuli sensory input from the devices' camera
+          (stack of block in castle figure) = create a simple design of a castle
+          on screen.
+        - External audio stimuli sensory input from the devices' microphone
+          (make the castle blue) = the color of the castle turn blue.
+    - React: the cartoon characters creatively respond to the stimuli sensory,
+      either external and text input.
+      - For examples:
+        - Text contact stimuli sensory input (poking) = the character might
+          try respond with laughter, or annoyed, or tickle...
+        - Text scent stimuli sensory input (sweet) = the character might
+          try respond by enjoying the smell, feeling loved...
+        - External visual stimuli sensory input from the devices' camera
+          (body jumping movement) = the character might try to respond by
+          imitate the movement...
+        - External audio stimuli sensory input from the devices' microphone
+          (music) = the character might try to respond by dancing...
+        - Text flavor stimuli sensory input (spicy) = the character might try
+          to respond by turnning red, sweating...
