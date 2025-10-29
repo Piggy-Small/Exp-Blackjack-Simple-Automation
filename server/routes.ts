@@ -181,6 +181,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const config = simulationConfigSchema.parse(req.body);
       
+      // Check if we have 5 or more simulations - if so, delete the oldest
+      const count = await storage.countSimulations();
+      if (count >= 5) {
+        await storage.deleteOldestSimulation();
+      }
+      
       // Create simulation record
       const simulation = await storage.createSimulation({
         status: 'running',
