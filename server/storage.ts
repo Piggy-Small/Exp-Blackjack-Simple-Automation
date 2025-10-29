@@ -8,6 +8,8 @@ export interface IStorage {
   getSimulation(id: string): Promise<SimulationRun | undefined>;
   getAllSimulations(): Promise<SimulationRun[]>;
   updateSimulation(id: string, data: Partial<SimulationRun>): Promise<SimulationRun | undefined>;
+  countSimulations(): Promise<number>;
+  deleteOldestSimulation(): Promise<void>;
   
   // Game events
   createGameEvent(event: InsertGameEvent): Promise<GameEventType>;
@@ -35,7 +37,36 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(simulationRuns)
-      .orderBy(desc(simulationRuns.startedAt));
+      .orderBy(desc(simulationRuns.startedAt))
+      .limit(5);
+  }
+
+  async countSimulations(): Promise<number> {
+    const result = await db
+      .select()
+      .from(simulationRuns);
+    return result.length;
+  }
+
+  async deleteOldestSimulation(): Promise<void> {
+    // Get the oldest simulation
+    const [oldest] = await db
+      .select()
+      .from(simulationRuns)
+      .orderBy(simulationRuns.startedAt)
+      .limit(1);
+    
+    if (oldest) {
+      // Delete associated game events first
+      await db
+        .delete(gameEvents)
+        .where(eq(gameEvents.simulationId, oldest.id));
+      
+      // Delete the simulation
+      await db
+        .delete(simulationRuns)
+        .where(eq(simulationRuns.id, oldest.id));
+    }
   }
 
   async updateSimulation(id: string, data: Partial<SimulationRun>): Promise<SimulationRun | undefined> {
