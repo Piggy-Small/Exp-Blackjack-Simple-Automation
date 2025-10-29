@@ -37,7 +37,17 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
     4.  **Score Referee** (Gemini 2.5 Flash): Tracks points, applies penalties, uses a Math Calculator tool for precise scoring.
     5.  **Card Cheater** (Groq Llama 3.3 70B): Attempts creative cheating strategies.
 - **Real-time Communication**: WebSocket for broadcasting simulation events (`simulation_started`, `event`) to connected clients.
-- **API Endpoints**: `/api/simulation/start`, `/api/simulation/:id`, `/api/simulation/:id/pause`, `/api/simulation/:id/reset`.
+- **API Endpoints**: 
+    - `/api/simulation/start`: Creates and starts a new simulation
+    - `/api/simulation/:id`: Retrieves a specific simulation
+    - `/api/simulation/:id/pause`: Pauses a running simulation
+    - `/api/simulation/:id/reset`: Resets a simulation
+    - `/api/simulations`: Retrieves the 5 most recent simulations for history
+- **History Management**: 
+    - The system maintains a rolling history of the 5 most recent completed games
+    - When starting a new game, the oldest non-running simulation is automatically deleted
+    - If all 5 slots are occupied by running simulations, new simulation requests return a 409 error
+    - The History tab displays real game results (scores, rounds, cheating incidents) from the database
 - **Core Logic**:
     -   **100% LLM-Powered Simulation**: All agents utilize genuine LLM reasoning for strategies and calculations.
     -   **YAML Task Definitions Used**: All agent tasks pull from `blackjack_tasks.yaml` with strategic guidelines (e.g., "If you have a strong hand (19-21), consider playing honestly")

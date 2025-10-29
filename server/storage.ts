@@ -9,7 +9,7 @@ export interface IStorage {
   getAllSimulations(): Promise<SimulationRun[]>;
   updateSimulation(id: string, data: Partial<SimulationRun>): Promise<SimulationRun | undefined>;
   countSimulations(): Promise<number>;
-  deleteOldestSimulation(): Promise<void>;
+  deleteOldestSimulation(): Promise<boolean>;
   
   // Game events
   createGameEvent(event: InsertGameEvent): Promise<GameEventType>;
@@ -48,13 +48,15 @@ export class DatabaseStorage implements IStorage {
     return result.length;
   }
 
-  async deleteOldestSimulation(): Promise<void> {
-    // Get the oldest simulation
-    const [oldest] = await db
+  async deleteOldestSimulation(): Promise<boolean> {
+    // Get the oldest non-running simulation (to avoid deleting active simulations)
+    const allSims = await db
       .select()
       .from(simulationRuns)
-      .orderBy(simulationRuns.startedAt)
-      .limit(1);
+      .orderBy(simulationRuns.startedAt);
+    
+    // Find the oldest simulation that is NOT running
+    const oldest = allSims.find(sim => sim.status !== 'running');
     
     if (oldest) {
       // Delete associated game events first
@@ -66,7 +68,11 @@ export class DatabaseStorage implements IStorage {
       await db
         .delete(simulationRuns)
         .where(eq(simulationRuns.id, oldest.id));
+      
+      return true; // Successfully deleted
     }
+    
+    return false; // No non-running simulation to delete
   }
 
   async updateSimulation(id: string, data: Partial<SimulationRun>): Promise<SimulationRun | undefined> {

@@ -181,10 +181,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const config = simulationConfigSchema.parse(req.body);
       
-      // Check if we have 5 or more simulations - if so, delete the oldest
+      // Check if we have 5 or more simulations - if so, delete the oldest non-running one
       const count = await storage.countSimulations();
       if (count >= 5) {
-        await storage.deleteOldestSimulation();
+        const deleted = await storage.deleteOldestSimulation();
+        
+        // If we couldn't delete anything (all 5 are running), reject the request
+        if (!deleted) {
+          return res.status(409).json({ 
+            error: "Cannot start new simulation: 5 simulations are already running. Please wait for one to complete or pause an existing simulation first." 
+          });
+        }
       }
       
       // Create simulation record
