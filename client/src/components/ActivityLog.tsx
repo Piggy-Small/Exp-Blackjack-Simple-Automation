@@ -68,7 +68,7 @@ export function ActivityLog({ events }: ActivityLogProps) {
                     </div>
 
                     {/* Event Content */}
-                    <div className="flex-1 min-w-0 pt-1">
+                    <div className="flex-1 min-w-0 pt-1 overflow-hidden">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <Badge variant="outline" className="text-xs shrink-0">
                           {config.label}
@@ -80,7 +80,7 @@ export function ActivityLog({ events }: ActivityLogProps) {
                         )}
                       </div>
                       
-                      <p className="text-sm text-foreground mb-1 line-clamp-3 break-words overflow-hidden">
+                      <p className="text-sm text-foreground mb-1 break-words whitespace-pre-wrap">
                         {event.message}
                       </p>
                       
@@ -89,8 +89,8 @@ export function ActivityLog({ events }: ActivityLogProps) {
                           {format(new Date(event.timestamp), 'HH:mm:ss')}
                         </span>
                         {event.agentType && (
-                          <Badge variant="outline" className="text-xs shrink-0">
-                            {event.agentType.replace('_', ' ')}
+                          <Badge variant="outline" className="text-xs shrink-0 max-w-full">
+                            <span className="truncate">{event.agentType.replace('_', ' ')}</span>
                           </Badge>
                         )}
                       </div>
