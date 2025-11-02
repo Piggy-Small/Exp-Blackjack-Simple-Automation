@@ -140,8 +140,15 @@ export function SimulationDashboard() {
       const res = await apiRequest('POST', `/api/simulation/${gameState.simulationId}/resume`, {});
       return await res.json();
     },
-    onSuccess: () => {
-      setGameState(prev => ({ ...prev, status: 'running' }));
+    onSuccess: (data) => {
+      setGameState(prev => ({ 
+        ...prev, 
+        status: 'running',
+        playerScore: data.playerScore ?? prev.playerScore,
+        cheaterScore: data.cheaterScore ?? prev.cheaterScore,
+        cheatingIncidents: data.cheatingIncidents ?? prev.cheatingIncidents,
+        currentRound: data.currentRound ?? prev.currentRound
+      }));
     }
   });
 

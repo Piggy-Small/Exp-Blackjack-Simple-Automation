@@ -80,7 +80,7 @@ export function ActivityLog({ events }: ActivityLogProps) {
                         )}
                       </div>
                       
-                      <p className="text-sm text-foreground mb-1 break-words whitespace-pre-wrap">
+                      <p className="text-sm text-foreground mb-1 break-words whitespace-pre-wrap" style={{overflowWrap: 'anywhere'}}>
                         {event.message}
                       </p>
                       
