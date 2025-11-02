@@ -48,6 +48,7 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
   // Track timeouts to clear them when new events arrive
   const phaseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const particleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastDealtRoundRef = useRef<number>(0);
 
   // Process events to update game visualization
   useEffect(() => {
@@ -72,7 +73,13 @@ export function GameBoard({ currentRound, status, events, onStart, onPause, onRe
       // Extract hand values from event metadata (passed from Python)
       const playerHandValue = latestEvent.metadata?.player_hand;
       const cheaterHandValue = latestEvent.metadata?.cheater_hand;
-      dealNewHands(playerHandValue, cheaterHandValue);
+      
+      // Only deal new cards if this is a NEW round (not a resume of the same round)
+      const eventRound = latestEvent.roundNumber || 0;
+      if (eventRound !== lastDealtRoundRef.current) {
+        lastDealtRoundRef.current = eventRound;
+        dealNewHands(playerHandValue, cheaterHandValue);
+      }
     }
     
     // Update current action display
