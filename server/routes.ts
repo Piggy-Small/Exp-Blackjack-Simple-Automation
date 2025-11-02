@@ -305,7 +305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     // Resume simulation from where it paused
     const resumeState = {
-      startRound: currentRound + 1, // Continue from next round
+      startRound: currentRound, // Resume current round
       playerScore: simulation.playerScore || 0,
       cheaterScore: simulation.cheaterScore || 0,
       cheatingIncidents: simulation.cheatingIncidents || 0
