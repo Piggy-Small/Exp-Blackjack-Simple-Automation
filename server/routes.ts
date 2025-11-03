@@ -304,8 +304,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
     
     // Resume simulation from where it paused
+    // Start from NEXT round since current round already has cards dealt and displayed
     const resumeState = {
-      startRound: currentRound, // Resume current round
+      startRound: currentRound + 1, // Resume from next round (current round already completed visually)
       playerScore: simulation.playerScore || 0,
       cheaterScore: simulation.cheaterScore || 0,
       cheatingIncidents: simulation.cheatingIncidents || 0
