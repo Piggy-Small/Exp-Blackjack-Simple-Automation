@@ -69,7 +69,6 @@ The application consists of a React + TypeScript frontend, an Express.js + TypeS
         - Word wrapping (`break-words`) to prevent overflow
     -   **Error Handling**: Robust error handling with structured `agent_error` events and graceful fallbacks for LLM failures.
     -   **Process Management**: Python subprocess for CrewAI, managed via SIGTERM for graceful pause/reset.
-    -   **Pause/Resume Logic**: When resuming, simulation starts from the NEXT round (currentRound + 1) to prevent card/score mismatch. Frontend tracks dealt rounds via `lastDealtRoundRef` to avoid re-dealing same round, so resuming from current round would cause Python to deal new cards while frontend shows old cards.
 
 ## External Dependencies
 - **LLM Providers**:
